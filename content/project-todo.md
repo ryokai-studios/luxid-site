@@ -8,12 +8,12 @@ The tutorial uses SQLite so you can start without configuring a database server.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `/tokens` | Sign in and receive a bearer token |
-| `GET` | `/todos` | List your todos |
-| `POST` | `/todos` | Create a todo |
-| `GET` | `/todos/:id` | Read one todo |
-| `PATCH` | `/todos/:id` | Change its title or completion state |
-| `DELETE` | `/todos/:id` | Delete it |
+| POST | /tokens | Sign in and receive a bearer token |
+| GET | /todos | List your todos |
+| POST | /todos | Create a todo |
+| GET | /todos/:id | Read one todo |
+| PATCH | /todos/:id | Change its title or completion state |
+| DELETE | /todos/:id | Delete it |
 
 Every todo belongs to the signed-in user. A user's token cannot read, change, or delete another user's todo.
 
