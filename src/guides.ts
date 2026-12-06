@@ -12,7 +12,7 @@ export const groups = [
   ['Getting started', [['introduction', 'Start here'], ['installation', 'Installation'], ['first-app', 'Your first request'], ['project-todo', 'Build a Todo API']]],
   ['Building an API', [['routing', 'Routing & controllers'], ['models', 'Models & queries'], ['migrations', 'Migrations & seed data'], ['validation', 'Request validation'], ['authentication', 'Accounts & policies'], ['middleware', 'CORS, limits & bindings'], ['configuration', 'Configuration']]],
   ['Application services', [['caching', 'Caching'], ['storage', 'Files & uploads'], ['mail', 'Email delivery'], ['jobs', 'Jobs & scheduling']]],
-  ['Tools & reference', [['testing', 'Request tests'], ['fakes', 'Test doubles'], ['cli', 'CLI commands'], ['repl', 'Database REPL'], ['editor', 'Editor setup'], ['agents', 'Coding agents'], ['troubleshooting', 'Troubleshooting']]],
+  ['Tools & reference', [['testing', 'Request tests'], ['fakes', 'Test doubles'], ['cli', 'CLI commands'], ['repl', 'Database REPL'], ['editor', 'Neovim Editor Setup'], ['agents', 'Coding agents'], ['troubleshooting', 'Troubleshooting']]],
 ] as const
 
 const files = import.meta.glob<string>('../content/*.md', { eager: true, query: '?raw', import: 'default' })
