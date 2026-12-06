@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
-import { ArrowRight, BookOpen, Terminal, Layers } from 'lucide-react'
+import { ArrowRight, BookOpen, Terminal, Layers, Download } from 'lucide-react'
 import Header from './components/Header'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { groups, pages, renderGuide } from './guides'
@@ -29,17 +29,63 @@ function Missing() {
   return <main className="simple"><h1>Page not found</h1><Link to="/docs/introduction">Open the documentation →</Link></main>
 }
 
+function About() {
+  return <main className="about-page">
+    <section className="about-intro">
+      <p className="eyebrow">About Luxid</p>
+      <h1>A backend framework written in <em>Lua.</em></h1>
+      <p className="about-lede">Luxid gives Lua developers a clear path from an HTTP request to a useful response, with the pieces of a practical API already connected.</p>
+      <Link className="cta" to="/docs/introduction">Explore the docs <ArrowRight size={17}/></Link>
+    </section>
+    <section className="about-details" aria-label="How Luxid is built">
+      <article><span>01</span><h2>Lua at the center</h2><p>Build controllers and models in Lua, running on LuaJIT and OpenResty.</p></article>
+      <article><span>02</span><h2>One request at a time</h2><p>Keep routes with their controllers and make each request flow easy to follow.</p></article>
+      <article><span>03</span><h2>Ready to build</h2><p>Start with SQLite, then add authentication, migrations, validation, and tests as your API grows.</p></article>
+    </section>
+    <p className="about-next">New to Luxid? <Link to="/docs/installation">Install the framework</Link> or <Link to="/docs/project-todo">build a Todo API</Link>.</p>
+  </main>
+}
+
 function Guide() {
   const { chapter } = useParams()
   const index = pages.findIndex(p => p.slug === chapter)
   const page = pages[index]
   const guide = useMemo(() => renderGuide(page?.source || ''), [page])
+  const articleRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const article = articleRef.current
+    if (!article) return
+    const copy = async (event: Event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.code-copy')
+      if (!button) return
+      const snippet = button.parentElement?.querySelector('code')?.textContent || ''
+      try {
+        await navigator.clipboard.writeText(snippet)
+        button.textContent = 'Copied'
+        window.setTimeout(() => { button.textContent = 'Copy' }, 1400)
+      } catch {
+        button.textContent = 'Copy failed'
+        window.setTimeout(() => { button.textContent = 'Copy' }, 1400)
+      }
+    }
+    article.addEventListener('click', copy)
+    return () => article.removeEventListener('click', copy)
+  }, [page])
+  const downloadMarkdown = () => {
+    const url = URL.createObjectURL(new Blob([page.source], { type: 'text/markdown;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = page.slug + '.md'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
   if (!page) return <Missing/>
   const nav = groups.map(([group, links]) => <section key={group}><h2>{group}</h2>{links.map(([slug, title]) => <Link key={slug} aria-current={slug === chapter ? 'page' : undefined} to={'/docs/' + slug}>{title}</Link>)}</section>)
   return <main className="reader">
     <aside><nav aria-label="Chapters">{nav}</nav></aside>
     <div className="reading"><details key={chapter} className="mobile-chapters"><summary>Browse chapters</summary><nav>{nav}</nav></details>
-    <article className="prose" dangerouslySetInnerHTML={{ __html: guide.html }}/>
+    <div className="guide-actions"><button type="button" onClick={downloadMarkdown}><Download size={15}/> Download Markdown</button></div>
+    <article ref={articleRef} className="prose" dangerouslySetInnerHTML={{ __html: guide.html }}/>
     <nav className="pager" aria-label="Continue reading">{pages[index - 1] && <Link to={'/docs/' + pages[index - 1].slug}>← {pages[index - 1].title}</Link>}{pages[index + 1] && <Link to={'/docs/' + pages[index + 1].slug}>{pages[index + 1].title} →</Link>}</nav></div>
     <nav className="outline" aria-label="Page contents">{guide.headings.length > 0 && <h2>On this page</h2>}{guide.headings.map(h => <a key={h.id} href={'#' + h.id}>{h.label}</a>)}</nav>
   </main>
@@ -67,7 +113,7 @@ function Shell() {
   const term = query.trim().toLowerCase()
   const matches = pages.filter(p => (p.title + ' ' + p.source).toLowerCase().includes(term))
   return <><Header onSearchClick={open}/>
-    <Routes><Route path="/" element={<Home/>}/><Route path="/about" element={<main className="simple"><p className="eyebrow">About Luxid</p><h1>A backend framework written in Lua.</h1><p>Luxid runs on LuaJIT and OpenResty. Each controller owns its routes, each model describes its records, and new apps start with SQLite.</p><Link to="/docs/introduction">Learn how a request works →</Link></main>}/>
+    <Routes><Route path="/" element={<Home/>}/><Route path="/about" element={<About/>}/>
     <Route path="/docs" element={<Navigate to="/docs/introduction" replace/>}/><Route path="/docs/:chapter" element={<Guide/>}/><Route path="*" element={<Missing/>}/></Routes>
     <footer><Link to="/">Luxid</Link><Link to="/docs">Documentation</Link><a href={repo}>GitHub ↗</a></footer>
     <dialog ref={dialog} aria-label="Search documentation"><div className="search-row"><input autoFocus aria-label="Search chapters" placeholder="Search the documentation…" value={query} onChange={e => setQuery(e.target.value)}/><button onClick={() => dialog.current?.close()}>Close</button></div>

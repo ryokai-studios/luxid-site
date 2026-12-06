@@ -34,3 +34,59 @@ dialog {width:min(540px,92vw); background:var(--bg);color:var(--ink);border:1px 
 .prose pre .hljs-string,.prose pre .hljs-doctag { color:#a9c982 }
 .prose pre .hljs-number,.prose pre .hljs-symbol { color:#c9a0dc }
 .prose pre .hljs-title,.prose pre .hljs-function { color:#83c5d4 }
+
+.about-page { max-width:1200px; margin:auto; padding:135px 32px 70px }
+.about-intro { max-width:900px; padding:10px 0 62px }
+.about-intro h1 { max-width:850px; font-size:clamp(48px,7vw,88px); line-height:.98; letter-spacing:-.065em; margin:20px 0 28px }
+.about-intro h1 em { font-family:Georgia,serif; color:var(--accent); font-weight:400 }
+.about-lede { max-width:660px; color:var(--muted); font-size:21px; margin:0 0 26px }
+.about-details { display:grid; grid-template-columns:repeat(3,1fr); border-block:1px solid var(--line) }
+.about-details article { padding:25px 28px 30px 0 }
+.about-details article + article { border-left:1px solid var(--line); padding-left:28px }
+.about-details span { color:var(--accent); font:600 12px/1.6 ui-monospace,monospace }
+.about-details h2 { font-size:21px; margin:15px 0 8px; letter-spacing:-.025em }
+.about-details p,.about-next { color:var(--muted) }
+.about-details p { max-width:32ch; margin:0 }
+.about-next { margin-top:28px }
+.about-next a { color:var(--accent); text-decoration:underline }
+@media(max-width:720px) { .about-page { padding:90px 22px 45px }.about-intro { padding-bottom:40px }.about-lede {font-size:18px}.about-details {display:block}.about-details article,.about-details article + article {border:0;border-top:1px solid var(--line);padding:20px 0}.about-details article:first-child {border-top:0} }
+
+/* Syntax colors also apply to the landing page terminal preview. */
+.terminal .hljs-comment,.terminal .hljs-quote { color:#969184; font-style:italic }
+.terminal .hljs-keyword,.terminal .hljs-literal,.terminal .hljs-built_in { color:#e5a86b }
+.terminal .hljs-string,.terminal .hljs-doctag { color:#a9c982 }
+.terminal .hljs-number,.terminal .hljs-symbol { color:#c9a0dc }
+.terminal .hljs-title,.terminal .hljs-function { color:#83c5d4 }
+
+.prose pre,.terminal pre { position:relative }
+.code-copy { position:absolute; top:8px; right:9px; border:1px solid #5d594f; border-radius:5px; background:#302e29; color:#e8e2d5; padding:3px 9px; font:12px/1.5 ui-monospace,monospace; cursor:pointer }
+.code-copy:hover { background:#454139 }
+.guide-actions { display:flex; justify-content:flex-end; margin:0 0 12px; max-width:78ch }
+.guide-actions button { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--muted); padding:7px 10px; font-size:13px; cursor:pointer }
+.guide-actions button:hover { color:var(--ink); border-color:var(--accent) }
+
+/* Give Lua tokens more separation while keeping the code block compact. */
+.prose pre .hljs-variable,.prose pre .hljs-params { color:#8fc7dc }
+.prose pre .hljs-property,.prose pre .hljs-attr { color:#d7b879 }
+.prose pre .hljs-operator,.prose pre .hljs-punctuation { color:#aaa4ba }
+.prose pre .hljs-title.function_,.prose pre .hljs-function { color:#7fc8c2 }
+.terminal .hljs-variable,.terminal .hljs-params { color:#8fc7dc }
+.terminal .hljs-property,.terminal .hljs-attr { color:#d7b879 }
+.terminal .hljs-operator,.terminal .hljs-punctuation { color:#aaa4ba }
+.terminal .hljs-title.function_,.terminal .hljs-function { color:#7fc8c2 }
+
+/* Keep ordinary Lua identifiers white; reserve color for syntax tokens. */
+.prose pre code.language-lua,.terminal code.language-lua { color:#f0ede5 }
+.prose pre code.language-lua .hljs-keyword,.terminal code.language-lua .hljs-keyword { color:#f0a36c }
+.prose pre code.language-lua .hljs-built_in,.terminal code.language-lua .hljs-built_in { color:#73c9d2 }
+.prose pre code.language-lua .hljs-literal,.terminal code.language-lua .hljs-literal { color:#d994d2 }
+.prose pre code.language-lua .hljs-string,.terminal code.language-lua .hljs-string { color:#a9cd7b }
+.prose pre code.language-lua .hljs-number,.terminal code.language-lua .hljs-number { color:#d69ae0 }
+.prose pre code.language-lua .hljs-comment,.terminal code.language-lua .hljs-comment { color:#8e938b }
+.prose pre code.language-lua .hljs-title,.terminal code.language-lua .hljs-title { color:#75c8bd }
+.prose pre code.language-lua .hljs-built_in,.terminal code.language-lua .hljs-built_in { color:#f0ede5 }
+.prose pre code.language-lua .hljs-lua-field,.terminal code.language-lua .hljs-lua-field { color:#c4a0e8 }
+.prose pre code.language-lua .hljs-built_in,.terminal code.language-lua .hljs-built_in { color:#f0ede5 }
+.prose pre code.language-lua .hljs-lua-member,.terminal code.language-lua .hljs-lua-member { color:#c4a0e8 }
+.prose pre code.language-lua .hljs-lua-function,.terminal code.language-lua .hljs-lua-function,.prose pre code.language-lua .hljs-title,.terminal code.language-lua .hljs-title { color:#c4a0e8 }
+.prose pre code.language-lua .hljs-lua-assert,.terminal code.language-lua .hljs-lua-assert { color:#b87945 }
