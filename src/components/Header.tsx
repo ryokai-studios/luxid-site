@@ -12,9 +12,14 @@ interface Props {
 
 export default function Header({ onSearchClick }: Props) {
   const [scrolled, setScrolled] = useState(false);
+  const [isMac, setIsMac] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { darkMode, toggleTheme } = useTheme();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    setIsMac(/Mac|iPhone|iPad|iPod/.test(navigator.platform));
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
@@ -98,7 +103,7 @@ export default function Header({ onSearchClick }: Props) {
                 ? 'bg-black/20 text-zinc-500 border-white/10'
                 : 'bg-white/50 text-zinc-600 border-zinc-300'
                 }`}>
-                Ctrl K
+                {isMac ? '⌘ K' : 'Ctrl K'}
               </kbd>
             </button>
 
@@ -240,7 +245,7 @@ export default function Header({ onSearchClick }: Props) {
                 ? 'bg-white/5 text-zinc-500 border-white/10'
                 : 'bg-zinc-100 text-zinc-600 border-zinc-300'
                 }`}>
-                Ctrl K
+                {isMac ? '⌘ K' : 'Ctrl K'}
               </kbd>
             </button>
 
