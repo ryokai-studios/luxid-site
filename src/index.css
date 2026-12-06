@@ -26,3 +26,11 @@ footer {max-width:1200px;margin:0 auto;color:var(--muted);padding:25px 32px}foot
 dialog {width:min(540px,92vw); background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px}dialog::backdrop {background:#0008}.search-row {display:flex;gap:8px}.search-row input {background:var(--panel);flex:1;min-width:0;padding:8px}.matches {max-height:50vh;overflow:auto}.matches a {display:block;padding:6px}
 @media(max-width:1050px){.reader{grid-template-columns:180px minmax(0,1fr)}.outline{display:none}}
 @media(max-width:720px){.hero,.paths,.reader{display:block}.landing,.simple{padding:80px 22px 46px}.terminal{margin-top:30px}.hero{padding-bottom:30px}.paths a{display:block}.reader{padding:75px 18px 30px}.reader aside{display:none}.mobile-chapters{display:block;margin-bottom:20px}.mobile-chapters nav{padding:14px;background:var(--panel)}}
+
+/* Lua syntax colors for documentation code blocks */
+.prose pre code.hljs { color:#e8e2d5 }
+.prose pre .hljs-comment,.prose pre .hljs-quote { color:#969184; font-style:italic }
+.prose pre .hljs-keyword,.prose pre .hljs-literal,.prose pre .hljs-built_in { color:#e5a86b }
+.prose pre .hljs-string,.prose pre .hljs-doctag { color:#a9c982 }
+.prose pre .hljs-number,.prose pre .hljs-symbol { color:#c9a0dc }
+.prose pre .hljs-title,.prose pre .hljs-function { color:#83c5d4 }

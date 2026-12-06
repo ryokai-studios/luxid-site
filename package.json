@@ -13,6 +13,7 @@
     "docs:check": "node scripts/sync-docs.mjs --check"
   },
   "dependencies": {
+    "highlight.js": "^11.12.0",
     "lucide-react": "^0.462.0",
     "marked": "^12.0.1",
     "react": "^18.3.1",
