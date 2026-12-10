@@ -1,6 +1,6 @@
-# Build a Todo API with Luxid
+# Build a Todo API with Luxid (Beginner tutorial)
 
-This tutorial builds a small JSON API one piece at a time. You will create an app, add authentication, store todos in a database, protect each user's records, and exercise the API with HTTP requests.
+This is the beginner tutorial. We will build a small JSON API one piece at a time. You do not need to know Lua yet: each new piece of syntax is explained before we use it. You will create an app, add authentication, store todos in a database, protect each user's records, and exercise the API with HTTP requests.
 
 The tutorial uses SQLite so you can start without configuring a database server. Luxid also supports PostgreSQL and MySQL; models and schema-builder migrations can work with any of the three databases.
 
