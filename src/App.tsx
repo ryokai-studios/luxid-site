@@ -14,7 +14,8 @@ function Home() {
       <h1>Build your API<br/>in <em>Lua.</em></h1>
       <p className="lede">Write the controller. Define the model. Luxid connects them, with routing, authentication, and request tests built in.</p>
       <Link className="cta" to="/docs/installation">Install Luxid <ArrowRight size={17}/></Link>
-      <Link className="secondary" to="/docs/project-todo">Build a Todo API →</Link>
+      <Link className="secondary" to="/docs/project-todo">Beginner: Build a Todo API →</Link>
+      <Link className="secondary" to="/docs/project-ecommerce">Advanced: Build an Ecommerce API →</Link>
     </div>
     <figure className="terminal"><figcaption><Terminal size={16}/> notebook / terminal</figcaption>
       <div dangerouslySetInnerHTML={{ __html: renderGuide(homeExample).html }}/></figure>
@@ -42,7 +43,7 @@ function About() {
       <article><span>02</span><h2>One request at a time</h2><p>Keep routes with their controllers and make each request flow easy to follow.</p></article>
       <article><span>03</span><h2>Ready to build</h2><p>Start with SQLite, then add authentication, migrations, validation, and tests as your API grows.</p></article>
     </section>
-    <p className="about-next">New to Luxid? <Link to="/docs/installation">Install the framework</Link> or <Link to="/docs/project-todo">build a Todo API</Link>.</p>
+    <p className="about-next">New to Luxid? <Link to="/docs/installation">Install the framework</Link>, <Link to="/docs/project-todo">build a Todo API</Link>, or continue with the <Link to="/docs/project-ecommerce">advanced Ecommerce API</Link>.</p>
   </main>
 }
 

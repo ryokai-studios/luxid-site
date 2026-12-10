@@ -104,24 +104,54 @@ The migration changes the database. The model describes which fields Luxid may l
 
 ### Create the product table
 
-Create the product migration using `luxid gen migration create_products`, then open the filename printed by Luxid. The table stores an integer price, stock count, visibility flag, and an optional storage key for an image. The full definitions are in the [example's migration](https://github.com/jhayonline/e-commerce-api/blob/main/src/migrations/20261210_003_create_products.lua) and [product model](https://github.com/jhayonline/e-commerce-api/blob/main/src/models/products.lua); here is the important schema shape:
+Create the product migration using `luxid gen migration create_products`, then open the filename printed by Luxid. Replace its empty `migration.up` and `migration.down` functions with this complete version:
 
 ```lua
-schema:create_table("products", function(columns)
-    columns:id()
-    columns:string("name", 160)
-    columns:text("description")
-    columns:string("category", 80)
-    columns:integer("price_cents")
-    columns:integer("stock")
-    columns:boolean("active"):default(true)
-    columns:string("image_key", 255):nullable()
-end)
+local migration = {}
+
+function migration.up(schema)
+    schema:create_table("products", function(columns)
+        columns:id()
+        columns:string("name", 160)
+        columns:text("description")
+        columns:string("category", 80)
+        columns:integer("price_cents")
+        columns:integer("stock")
+        columns:boolean("active"):default(true)
+        columns:string("image_key", 255):nullable()
+    end)
+    schema:create_index("products", { "category", "id" }, { name = "products_category_id_idx" })
+end
+
+function migration.down(schema)
+    schema:drop_index("products_category_id_idx", "products")
+    schema:drop_table("products")
+end
+
+return migration
 ```
 
-The callback `function(columns) ... end` describes columns while the schema builder creates the table. The last line uses two method calls: `nullable()` says an image is optional, and `default(true)` makes new products visible by default. The migration also creates an index on category and ID, which helps category-filtered product listings.
+The callback `function(columns) ... end` describes columns while the schema builder creates the table. The last column uses two method calls: `nullable()` says an image is optional, and `default(true)` makes new products visible by default. The migration creates an index on category and ID, which helps category-filtered product listings. The `down` function drops the index before the table; MySQL needs the table name when dropping an index.
 
-In `src/models/products.lua`, describe the same fields with `Model.define("Product", { ... })`. Use `field.integer()` for IDs, prices, and stock; `field.string()` for text values; and `field.boolean()` for `active`. For the image key use `field.string():nullable()`.
+Create `src/models/products.lua` with the matching fields:
+
+```lua
+local Model = require("luxid.database.orm.model")
+local field = Model.field
+
+return Model.define("Product", {
+    id = field.integer(),
+    name = field.string(),
+    description = field.string(),
+    category = field.string(),
+    price_cents = field.integer(),
+    stock = field.integer(),
+    active = field.boolean(),
+    image_key = field.string():nullable(),
+})
+```
+
+`Model.define` returns a model table, and the module returns that table to its caller. The schema and model have matching names: a database `integer` becomes `field.integer()`, and a database `boolean` becomes `field.boolean()`. `field.string():nullable()` says the model may have no image key.
 
 The auth generator already mounted its routes. The app sets `app.migrations_dir = "src/migrations"`, so Luxid finds these new migrations there. Apply them after the files are ready:
 
@@ -487,9 +517,9 @@ git commit -m "step 7: validate account registration inputs"
 
 Reference checkpoint: `bb02c19`.
 
-## The docs are part of the workflow
+## The docs are your friend
 
-When a framework call is unfamiliar, use Luxid's bundled docs before guessing:
+When a framework call is unfamiliar, the docs are your friend. Look it up before guessing:
 
 ```sh
 luxid agent docs
