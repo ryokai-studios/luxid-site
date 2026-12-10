@@ -186,10 +186,7 @@ end
 
 The controller gets the owner from `context.user`. The request body cannot choose its own `user_id`. `context:validate` reads and validates JSON only after the auth middleware allows the request.
 
-**Exercise:** Add the `route()` function at the bottom of the file. It should create a router and register `GET /` and `POST /`, with `auth.required` before each action. Check your answer below.
-
-<details>
-<summary>Route answer</summary>
+Add this `route()` function after the actions. `return Todos` is required so `require("src.controllers.todos")` returns the controller table. Without it, Lua returns `true`, and the application fails when it calls `.route()` on that value.
 
 ```lua
 function Todos.route()
@@ -201,8 +198,6 @@ end
 
 return Todos
 ```
-
-</details>
 
 ## 6. Read, edit, and delete one todo
 
@@ -265,12 +260,20 @@ function Todos.remove(context)
 end
 ```
 
-Register the routes in `Todos.route()`:
+Update `Todos.route()` to include the detail routes as well. Keep the collection routes from the previous section; replacing the function with only the detail routes will make `/todos` return `404` and fail the request test. The complete function should be:
 
 ```lua
-routes:get("/:id", auth.required, Todos.show)
-routes:patch("/:id", auth.required, Todos.edit)
-routes:delete("/:id", auth.required, Todos.remove)
+function Todos.route()
+    local routes = Router.new()
+    routes:get("/", auth.required, Todos.index)
+    routes:post("/", auth.required, Todos.create)
+    routes:get("/:id", auth.required, Todos.show)
+    routes:patch("/:id", auth.required, Todos.edit)
+    routes:delete("/:id", auth.required, Todos.remove)
+    return routes
+end
+
+return Todos
 ```
 
 **Checkpoint:** What response do you expect for (1) an anonymous request, (2) an invalid `completed` value, (3) a missing ID, and (4) another user's todo?
