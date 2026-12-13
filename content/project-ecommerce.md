@@ -2,9 +2,9 @@
 
 This is the advanced companion to [Build a Todo API (Beginner)](/docs/project-todo). We will build a working JSON API for a small shop: customers, admins, a product catalog, a cart, a wishlist, checkout, order history, dashboards, pagination, rate limits, and product image uploads.
 
-This lesson assumes you have finished the Todo tutorial or can already make a route, read a JSON request, and use a model. It does **not** assume you know Lua well. I will explain each new Lua shape and Luxid call before we depend on it. Keep the [Luxid docs](#the-docs-are-part-of-the-workflow) open while you work. When a method is unfamiliar, pause and look it up instead of guessing.
+This lesson assumes you have finished the Todo tutorial or can already make a route, read a JSON request, and use a model. It does **not** assume you know Lua well. I will explain each new Lua shape and Luxid call before we depend on it. Keep the [Luxid docs](#framework-docs-and-the-api-readme) open while you work. When a method is unfamiliar, pause and look it up instead of guessing.
 
-The example is deliberately honest about its limits: checkout creates an order and reduces inventory, but does not charge a payment card. It is a learning API, not a ready-to-deploy shop.
+Checkout creates an order and reduces inventory but does not charge a payment card. This is a learning API, not a ready-to-deploy shop; the [last section](#what-this-demo-intentionally-does-not-do) lists what is missing.
 
 ## What we are building
 
@@ -131,7 +131,7 @@ end
 return migration
 ```
 
-The callback `function(columns) ... end` describes columns while the schema builder creates the table. The last column uses two method calls: `nullable()` says an image is optional, and `default(true)` makes new products visible by default. The migration creates an index on category and ID, which helps category-filtered product listings. The `down` function drops the index before the table; MySQL needs the table name when dropping an index.
+The callback `function(columns) ... end` describes columns while the schema builder creates the table. Two columns add a modifier: `default(true)` makes new products visible, and `nullable()` makes the image optional. The migration creates an index on category and ID, which helps category-filtered product listings. The `down` function drops the index before the table; MySQL needs the table name when dropping an index.
 
 Create `src/models/products.lua` with the matching fields:
 
@@ -446,7 +446,7 @@ Reference checkpoint: `0702ef0`.
 
 ## 6. Write the API README and run the finished app
 
-Documentation is part of the feature. The app's `README.md` now explains setup, admin provisioning, all routes, request examples, checkout behavior, uploads, authorization, rate limits, and the project layout. When you add a route, update that table too. A route that exists only in Lua is difficult for another developer to discover.
+The app's `README.md` now explains setup, admin provisioning, all routes, request examples, checkout behavior, uploads, authorization, rate limits, and the project layout. When you add a route, add it to the README's route table too. A route that exists only in Lua is difficult for another developer to discover.
 
 Apply migrations and start the server:
 
@@ -467,7 +467,7 @@ curl -i http://127.0.0.1:8080/dashboard \
 
 Promote a local account through `luxid repl`, create a product through `/admin/products`, add it to the cart, then call `/orders/checkout`. For an uploaded image, use `curl -F 'image=@./cover.png'` with the admin token.
 
-Try changing one thing at a time. For example, lower the stock, add a second product to the cart, and see what checkout does when one item is unavailable. Read the handler and predict the response before sending the request. That is how you learn the transaction, not just copy it.
+Try changing one thing at a time. For example, lower the stock, add a second product to the cart, and see what checkout does when one item is unavailable. Read the handler and predict the response before sending the request.
 
 ### Commit the documentation
 
@@ -517,9 +517,9 @@ git commit -m "step 7: validate account registration inputs"
 
 Reference checkpoint: `bb02c19`.
 
-## The docs are your friend
+## Framework docs and the API README
 
-When a framework call is unfamiliar, the docs are your friend. Look it up before guessing:
+Look up an unfamiliar framework call before guessing:
 
 ```sh
 luxid agent docs
@@ -533,5 +533,3 @@ Start with the routing guide for route composition, models for `where`, `count`,
 - It does not provide a browser storefront or admin UI. The dashboards here are JSON summaries for a frontend to consume.
 - It does not implement shipping, tax, refunds, coupons, or inventory reservations that expire.
 - It stores uploads on local disk. A multi-server deployment should use shared object storage and backups.
-
-These limits are useful design boundaries: the API demonstrates Luxid's core pieces without pretending that a tutorial store is a complete commerce operation.
