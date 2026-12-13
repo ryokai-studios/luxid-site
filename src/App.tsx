@@ -116,7 +116,7 @@ function Shell() {
   return <><Header onSearchClick={open}/>
     <Routes><Route path="/" element={<Home/>}/><Route path="/about" element={<About/>}/>
     <Route path="/docs" element={<Navigate to="/docs/introduction" replace/>}/><Route path="/docs/:chapter" element={<Guide/>}/><Route path="*" element={<Missing/>}/></Routes>
-    <footer><Link to="/">Luxid</Link><Link to="/docs">Documentation</Link><a href={repo}>GitHub ↗</a></footer>
+    <footer><Link to="/">Luxid</Link><Link to="/docs">Documentation</Link><a href={repo}>GitHub ↗</a><span className="maker">Made by Ryokai Studios</span></footer>
     <dialog ref={dialog} aria-label="Search documentation"><div className="search-row"><input autoFocus aria-label="Search chapters" placeholder="Search the documentation…" value={query} onChange={e => setQuery(e.target.value)}/><button onClick={() => dialog.current?.close()}>Close</button></div>
     <div className="matches">{matches.map(p => <Link key={p.slug} to={'/docs/' + p.slug} onClick={() => dialog.current?.close()}>{p.title} →</Link>)}{!matches.length && <p>No matching chapters.</p>}</div></dialog>
   </>
