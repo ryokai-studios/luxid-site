@@ -95,7 +95,7 @@ Replace `migration.down` with:
 
 ```lua
 function migration.down(schema)
-    schema:drop_index("todos_user_id_id_idx")
+    schema:drop_index("todos_user_id_id_idx", "todos")
     schema:drop_table("todos")
 end
 ```
