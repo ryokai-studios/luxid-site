@@ -1,22 +1,41 @@
-# Routing and middleware
+# Routes and controllers
 
-Each controller owns its routes. Export a `route()` function that returns an `luxid.http.router` router. Mount the router once in `src/application.lua` at the resource prefix. The controller generator adds this mount for you.
+A controller is a file with a `routes` function, which returns a list of its routes. It doesn't know where it is used; `nest`
+decides that.
 
-```lua
-local Router = require("luxid.http.router")
-local Todos = {}
+```xenith
+grab { get, json, fail, Route, Request, Response } from "luxid";
 
-function Todos.index(context)
-    return context:json_array({})
-end
+struct User {
+    id: string,
+    name: string
+}
 
-function Todos.route()
-    local routes = Router.new()
-    routes:get("/", Todos.index)
-    return routes
-end
+export function routes() -> list<Route> {
+    return [
+        get("/", index),
+        get("/:id", show)
+    ];
+}
 
-return Todos
+function index(request: Request) -> Response {
+    return json([User { id: "1", name: "Ama" }]);
+}
+
+function show(request: Request) -> Response {
+    let id = request.param("id");
+    if (id != "1") return fail(404, "there is no such user");
+
+    return json(User { id: id, name: "Ama" });
+}
 ```
 
-Use `:id` in a route to read `context.params.id`. A middleware and a handler both receive `context`. Middleware that returns a response ends the chain. Middleware that returns nothing advances to the next handler. Run `luxid routes` to inspect the mounted routes.
+- `get`, `post`, `put`, `patch` and `delete` make a route, and `route(method, ...)` one for
+  any other method.
+- `:id` matches one part of a path, and `*rest` at the end all that is left. `/users/me`
+  comes before `/users/:id`, whichever was added first.
+- `delete("/:id", remove).with(admin)` puts a middleware around one route.
+- On the site, `add(route)` adds one route and `nest(prefix, routes)` those of a controller.
+- A controller can have others below it: `[...] + under("/:id/comments", comments())`.
+- What handlers need, such as a database, is a parameter of `routes`; see
+  [`examples/notes`](https://github.com/ryokai-studios/luxid/tree/main/examples/notes).
