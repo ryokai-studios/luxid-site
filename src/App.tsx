@@ -1,31 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
-import { ArrowRight, BookOpen, FileCode, SquareTerminal, Layers, Radio, Download } from 'lucide-react'
+import { ArrowRight, Download } from 'lucide-react'
 import Header from './components/Header'
+import Scenery from './components/Scenery'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { groups, pages, renderGuide } from './guides'
-import homeExample from '../content/home.md?raw'
-import homeTerminal from '../content/home-terminal.md?raw'
 
 const repo = 'https://github.com/ryokai-studios/luxid'
 
 function Home() {
-  return <main className="landing"><section className="hero">
-    <div className="hero-side"><div><p className="eyebrow">Luxid / Xenith web framework</p>
-      <h1>Build your API<br/>in <em>Xenith.</em></h1>
+  return <main><section className="hero">
+    <div className="hero-copy"><p className="eyebrow">Luxid / Xenith web framework</p>
+      <h1>Build your API in <em>Xenith.</em></h1>
       <p className="lede">Take a request, return a response. The compiler checks your code before it runs, and Luxid brings routes, sessions, uploads, and WebSockets.</p>
       <Link className="cta" to="/docs/installation">Install Luxid <ArrowRight size={17}/></Link>
       <Link className="secondary" to="/docs/project-todo">Build a Todo API →</Link></div>
-      <figure className="terminal"><figcaption><SquareTerminal size={16}/> Terminal</figcaption>
-        <div dangerouslySetInnerHTML={{ __html: renderGuide(homeTerminal).html }}/></figure>
-    </div>
-    <figure className="terminal"><figcaption><FileCode size={16}/> src/main.xen</figcaption>
-      <div dangerouslySetInnerHTML={{ __html: renderGuide(homeExample).html }}/></figure>
-  </section><section className="paths">{[
-    { icon: BookOpen, slug: 'first-app', title: 'Your first endpoint', blurb: 'Go from an empty folder to a JSON response.' },
-    { icon: Layers, slug: 'database', title: 'Store data', blurb: 'Keep records in SQLite and turn rows into structs.' },
-    { icon: Radio, slug: 'websockets', title: 'Send live updates', blurb: 'Talk to browsers over WebSockets, in rooms.' },
-  ].map(({ icon: Icon, slug, title, blurb }) => <Link to={'/docs/' + slug} key={slug}><Icon/><h2>{title} ↗</h2><p>{blurb}</p></Link>)}</section></main>
+    <Scenery/>
+  </section></main>
 }
 
 function Missing() {
@@ -118,7 +109,7 @@ function Shell() {
   return <><Header onSearchClick={open}/>
     <Routes><Route path="/" element={<Home/>}/><Route path="/about" element={<About/>}/>
     <Route path="/docs" element={<Navigate to="/docs/introduction" replace/>}/><Route path="/docs/:chapter" element={<Guide/>}/><Route path="*" element={<Missing/>}/></Routes>
-    <footer><Link to="/">Luxid</Link><Link to="/docs">Documentation</Link><a href={repo}>GitHub ↗</a><span className="maker">Made by Ryokai Studios</span></footer>
+    {location.pathname !== '/' && <footer><Link to="/">Luxid</Link><Link to="/docs">Documentation</Link><a href={repo}>GitHub ↗</a><span className="maker">Made by Ryokai Studios</span></footer>}
     <dialog ref={dialog} aria-label="Search documentation"><div className="search-row"><input autoFocus aria-label="Search chapters" placeholder="Search the documentation…" value={query} onChange={e => setQuery(e.target.value)}/><button onClick={() => dialog.current?.close()}>Close</button></div>
     <div className="matches">{matches.map(p => <Link key={p.slug} to={'/docs/' + p.slug} onClick={() => dialog.current?.close()}>{p.title} →</Link>)}{!matches.length && <p>No matching chapters.</p>}</div></dialog>
   </>

@@ -8,31 +8,37 @@ body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.65 Inter,sy
 header { background:var(--bg)!important; border-bottom:1px solid var(--line) }
 a:focus-visible,button:focus-visible,summary:focus-visible { outline:2px solid var(--accent); outline-offset:3px }
 /* The same width and edges as the header. */
-.landing,.simple,.about-page,footer { --edge:24px; max-width:1280px; margin-inline:auto; padding-inline:var(--edge) }
-.landing,.simple { padding-block:120px 80px }
-.hero { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7%; padding:0 0 56px }
-/* Both sides of the hero end at the same height. */
-.hero-side { display:flex; flex-direction:column; justify-content:space-between; gap:36px; min-width:0 }
-.hero .terminal { line-height:1.65 }
-.eyebrow,.reader nav h2,.terminal figcaption { font:600 12px/1.6 ui-monospace,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent) }
+.simple,.about-page,footer { --edge:24px; max-width:1280px; margin-inline:auto; padding-inline:var(--edge) }
+.simple { padding-block:120px 80px }
+/* Exactly one screen, so the page does not scroll. On short windows the rocks run off the bottom edge. */
+.hero { display:flex; flex-direction:column; height:100vh; height:100svh; min-height:520px; padding-top:clamp(92px,13vh,140px); overflow:hidden; background:var(--bg); isolation:isolate }
+.hero-copy { position:relative; z-index:1; padding-inline:24px; text-align:center }
+.hero .lede { margin-inline:auto; max-width:58ch }
+/* The top of the video is empty sky, so it can slide under the buttons. */
+@media(min-width:961px){.hero-copy{margin-bottom:-5.5vw}}
+.scenery { position:relative; width:100%; flex-shrink:0; aspect-ratio:8/3; margin-top:auto; pointer-events:none }
+.scenery > * { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:22% bottom }
+/* The video only feeds the canvas, which draws its ink without the white paper. */
+.scenery video { opacity:0 }
+.scenery [hidden] { display:none }
+.dark .scenery { filter:invert(1) hue-rotate(180deg) }
+.eyebrow,.reader nav h2 { font:600 12px/1.6 ui-monospace,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent) }
 .hero h1,.simple h1 { font-size:clamp(44px,6.8vw,92px); line-height:.99; letter-spacing:-.065em; font-weight:620; margin:22px 0 }
+.hero h1 { font-size:clamp(44px,5.6vw,80px); margin:14px 0 18px; text-wrap:balance }
 .hero em { font-family:Georgia,serif; color:var(--accent) }
 .lede,.simple p { color:var(--muted); max-width:48ch; font-size:19px; margin-bottom:28px }
 .cta,.secondary { display:inline-flex; align-items:center; gap:12px; font-weight:600; padding:12px 16px }
 .cta { background:var(--ink); color:var(--bg); border-radius:6px }
-.terminal { background:#211f1b; border:1px solid #484337; border-radius:12px; overflow:hidden; color:#f5d39b; font:15px/1.85 ui-monospace,monospace; box-shadow:0 12px 35px #0001 }
-.terminal figcaption { display:flex; gap:10px; align-items:center; color:#c2b6a0; padding:13px 22px; border-bottom:1px solid #484337 }
-.terminal div { padding:22px }.terminal pre { overflow-x:auto }.terminal p { font-size:12px;color:#bdb7ae;margin:20px 0 4px }
-.paths { display:grid; grid-template-columns:repeat(3,1fr); border-block:1px solid var(--line) }.paths a { padding:25px 20px }.paths a:hover,.matches a:hover {background:var(--panel)}.paths svg {color:var(--accent)}.paths h2 {font-weight:650;margin:14px 0 4px}.paths p {color:var(--muted)}
+.matches a:hover {background:var(--panel)}
 .reader { display:grid; max-width:1450px; margin:auto; padding:90px 28px 50px; gap:3%; grid-template-columns:195px minmax(0,1fr) 230px }
 .reader aside,.outline { position:sticky; top:80px; height:fit-content; max-height:calc(100vh - 100px); overflow:auto }.reader nav section { margin-bottom:22px }.reader nav h2 { margin-bottom:8px }.reader nav a,.mobile-chapters a { display:block; color:var(--muted); padding:4px 0; font-size:14px }.reader nav a:hover,.reader nav a[aria-current=page] {color:var(--accent); text-decoration:underline}.outline {outline:none;border:0;background:transparent;padding:0;box-shadow:none}.outline a {overflow-wrap:anywhere;line-height:1.5;padding:5px 0;text-decoration:none}.outline a:hover {text-decoration:underline}
 .prose {color:var(--ink); max-width:78ch; overflow-wrap:anywhere}.prose h1,.prose h2,.prose h3 {color:var(--ink); line-height:1.2; letter-spacing:-.035em; scroll-margin-top:80px}.prose h1 {font-size:clamp(36px,4vw,54px)}.prose p,.prose li {color:var(--muted)}.prose a,.simple a {color:var(--accent);text-decoration:underline}.prose strong,.prose code,.prose summary {color:var(--ink)}.prose pre {color:#f5e1bc; background:#24231f; overflow:auto; padding:16px 20px; border-radius:7px}.prose pre code {color:inherit}.prose table {display:block;overflow-x:auto}.prose td,.prose th {padding:8px;color:var(--ink)}.prose details {border-left:2px solid var(--accent);padding-left:14px}.prose summary,.mobile-chapters summary {cursor:pointer}.pager,footer {display:flex;gap:24px;border-top:1px solid var(--line);margin-top:40px;padding:20px 0}.pager {justify-content:space-between}.mobile-chapters {display:none}
 footer {color:var(--muted);margin-top:0;padding:25px var(--edge)}footer a:first-child {margin-right:auto;font-weight:700}footer {flex-wrap:wrap;row-gap:8px}footer .maker {color:var(--muted)}
 dialog {width:min(540px,92vw); background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px}dialog::backdrop {background:#0008}.search-row {display:flex;gap:8px}.search-row input {background:var(--panel);flex:1;min-width:0;padding:8px}.matches {max-height:50vh;overflow:auto}.matches a {display:block;padding:6px}
-@media(max-width:960px){.hero{grid-template-columns:minmax(0,1fr);gap:40px}}
-@media(max-width:639px){.landing,.simple,.about-page,footer{--edge:16px}}
+@media(max-width:960px){.scenery{aspect-ratio:auto;height:clamp(300px,46vh,480px)}}
+@media(max-width:639px){.simple,.about-page,footer{--edge:16px}}
 @media(max-width:1050px){.reader{grid-template-columns:180px minmax(0,1fr)}.outline{display:none}}
-@media(max-width:720px){.hero,.paths,.reader{display:block}.landing,.simple{padding-block:90px 46px}.terminal{margin-top:30px}.hero{padding-bottom:30px}.paths a{display:block}.reader{padding:75px 18px 30px}.reader aside{display:none}.mobile-chapters{display:block;margin-bottom:20px}.mobile-chapters nav{padding:14px;background:var(--panel)}}
+@media(max-width:720px){.reader{display:block}.simple{padding-block:90px 46px}.reader{padding:75px 18px 30px}.reader aside{display:none}.mobile-chapters{display:block;margin-bottom:20px}.mobile-chapters nav{padding:14px;background:var(--panel)}}
 
 /* Lua syntax colors for documentation code blocks */
 .prose pre code.hljs { color:#e8e2d5 }
@@ -58,14 +64,8 @@ dialog {width:min(540px,92vw); background:var(--bg);color:var(--ink);border:1px 
 .about-next a { color:var(--accent); text-decoration:underline }
 @media(max-width:720px) { .about-page { padding-block:90px 45px }.about-intro { padding-bottom:40px }.about-lede {font-size:18px}.about-details {display:block}.about-details article,.about-details article + article {border:0;border-top:1px solid var(--line);padding:20px 0}.about-details article:first-child {border-top:0} }
 
-/* Syntax colors also apply to the landing page terminal preview. */
-.terminal .hljs-comment,.terminal .hljs-quote { color:#969184; font-style:italic }
-.terminal .hljs-keyword,.terminal .hljs-literal,.terminal .hljs-built_in { color:#e5a86b }
-.terminal .hljs-string,.terminal .hljs-doctag { color:#a9c982 }
-.terminal .hljs-number,.terminal .hljs-symbol { color:#c9a0dc }
-.terminal .hljs-title,.terminal .hljs-function { color:#83c5d4 }
 
-.prose pre,.terminal pre { position:relative }
+.prose pre { position:relative }
 .code-copy { position:absolute; top:8px; right:9px; border:1px solid #5d594f; border-radius:5px; background:#302e29; color:#e8e2d5; padding:3px 9px; font:12px/1.5 ui-monospace,monospace; cursor:pointer }
 .code-copy:hover { background:#454139 }
 .guide-actions { display:flex; justify-content:flex-end; margin:0 0 12px; max-width:78ch }
@@ -77,22 +77,17 @@ dialog {width:min(540px,92vw); background:var(--bg);color:var(--ink);border:1px 
 .prose pre .hljs-property,.prose pre .hljs-attr { color:#d7b879 }
 .prose pre .hljs-operator,.prose pre .hljs-punctuation { color:#aaa4ba }
 .prose pre .hljs-title.function_,.prose pre .hljs-function { color:#7fc8c2 }
-.terminal .hljs-variable,.terminal .hljs-params { color:#8fc7dc }
-.terminal .hljs-property,.terminal .hljs-attr { color:#d7b879 }
-.terminal .hljs-operator,.terminal .hljs-punctuation { color:#aaa4ba }
-.terminal .hljs-title.function_,.terminal .hljs-function { color:#7fc8c2 }
 
 /* Keep ordinary Xenith names white; reserve color for syntax tokens. */
-.prose pre code.language-xenith,.terminal code.language-xenith { color:#f0ede5 }
-.prose pre code.language-xenith .hljs-keyword,.terminal code.language-xenith .hljs-keyword { color:#f0a36c }
-.prose pre code.language-xenith .hljs-literal,.terminal code.language-xenith .hljs-literal { color:#d994d2 }
-.prose pre code.language-xenith .hljs-built_in,.terminal code.language-xenith .hljs-built_in { color:#73c9d2 }
-.prose pre code.language-xenith .hljs-type,.terminal code.language-xenith .hljs-type { color:#8fc7dc }
-.prose pre code.language-xenith .hljs-string,.terminal code.language-xenith .hljs-string { color:#a9cd7b }
-.prose pre code.language-xenith .hljs-subst,.terminal code.language-xenith .hljs-subst { color:#f0ede5 }
-.prose pre code.language-xenith .hljs-number,.terminal code.language-xenith .hljs-number { color:#d69ae0 }
-.prose pre code.language-xenith .hljs-comment,.terminal code.language-xenith .hljs-comment { color:#8e938b }
-.prose pre code.language-xenith .hljs-attr,.terminal code.language-xenith .hljs-attr { color:#d7b879 }
-.prose pre code.language-xenith .hljs-title.function_,.terminal code.language-xenith .hljs-title.function_ { color:#c4a0e8 }
+.prose pre code.language-xenith { color:#f0ede5 }
+.prose pre code.language-xenith .hljs-keyword { color:#f0a36c }
+.prose pre code.language-xenith .hljs-literal { color:#d994d2 }
+.prose pre code.language-xenith .hljs-built_in { color:#73c9d2 }
+.prose pre code.language-xenith .hljs-type { color:#8fc7dc }
+.prose pre code.language-xenith .hljs-string { color:#a9cd7b }
+.prose pre code.language-xenith .hljs-subst { color:#f0ede5 }
+.prose pre code.language-xenith .hljs-number { color:#d69ae0 }
+.prose pre code.language-xenith .hljs-comment { color:#8e938b }
+.prose pre code.language-xenith .hljs-attr { color:#d7b879 }
+.prose pre code.language-xenith .hljs-title.function_ { color:#c4a0e8 }
 .code-file { display:block; margin-bottom:12px; padding-right:64px; color:#969184; font:12px/1.5 ui-monospace,monospace }
-.terminal .code-copy { display:none }
