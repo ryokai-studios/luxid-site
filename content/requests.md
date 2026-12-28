@@ -7,9 +7,9 @@
 | `request.header("accept", "")` | a header, by its name in lower case |
 | `request.cookie("theme", "light")` | a cookie |
 | `request.session("user", "")` | a value in the [session](/docs/sessions) |
-| `request.read_json<User>()` | the JSON in the body as a `User` |
-| `request.read_form<SignUp>()` | the form in the body as a `SignUp` |
-| `request.read_query<Search>()` | everything after the `?` as a `Search` |
+| `let user: User = request.read_json();` | the JSON in the body as a `User` |
+| `let form: SignUp = request.read_form();` | the form in the body as a `SignUp` |
+| `let search: Search = request.read_query();` | everything after the `?` as a `Search` |
 | `request.read_text()` | an `Outcome` with the body as text |
 | `request.method`, `path`, `body`, `peer` | as they came |
 
@@ -23,7 +23,7 @@ struct NewUser {
 }
 
 function create(request: Request) -> Response {
-    let user = request.read_json<NewUser>();
+    let user: NewUser = request.read_json();
 
     return json(user).with_status(201);
 }

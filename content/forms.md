@@ -12,7 +12,7 @@ struct SignUp {
 }
 
 function sign_up(request: Request) -> Response {
-    let form = request.read_form<SignUp>();
+    let form: SignUp = request.read_form();
 
     return redirect("/welcome");
 }
@@ -30,7 +30,7 @@ With `<form method="post" enctype="multipart/form-data">`, a form can bring file
 
 ```xenith
 function add_photo(request: Request) -> Response {
-    let form = request.read_form<NewPhoto>();
+    let form: NewPhoto = request.read_form();
     let photo = request.upload("photo");
     let name = photo.save_in("photos");
 
