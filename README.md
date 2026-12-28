@@ -6,7 +6,9 @@ Run `npm ci` and `npm run dev`, then open the address Vite prints. The site uses
 
 The reader loads Markdown from `content/`. Write examples in fenced code blocks. The chapter order and sidebar labels live in `src/guides.ts`. Search reads the same Markdown as the chapter pages.
 
-Edit the introduction, first-request lesson, and homepage terminal example directly in `content/`. For the shared guides, edit the corresponding Markdown in the Luxid checkout first. The source mapping in `scripts/sync-docs.mjs` points to the framework guides or named README sections.
+The chapters about the framework, such as routes, sessions, and WebSockets, are sections of the README in the Luxid checkout. Edit them there first. The mapping is in `scripts/sync-docs.mjs`. Edit all other chapters, the tutorial, and the homepage example directly in `content/`.
+
+A code block can name its file, as in ` ```xenith src/main.xen `. The site shows the name above the code. Build and run the programs of a guide before you publish it.
 
 ```sh
 npm run docs:sync
