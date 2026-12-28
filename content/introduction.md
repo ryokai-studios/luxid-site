@@ -1,22 +1,38 @@
 # Start here
 
-Luxid lets you write a JSON API in Lua. A client sends an HTTP request, such as `GET /todos`, and your Lua code decides which data to send back. You can follow the first lesson with a terminal, a text editor, and a local SQLite database that Luxid creates for you.
+Luxid is a web framework for [Xenith](https://github.com/jhayonline/xenith), a strictly typed language that compiles to native code. You write functions that take a request and return a response. Luxid does the rest: it reads HTTP, finds the right function, and sends the answer. It works for JSON APIs and for whole sites.
+
+You can follow the first lessons with a terminal and a text editor. The database is SQLite, a single file that your program creates.
 
 ## Choose your first step
 
-1. [Install Luxid](/docs/installation). Set up the runtime and check that the CLI prints its version.
-2. [Make your first request](/docs/first-app). Generate a controller, apply a migration, and see a real response in your terminal.
-3. [Build a Todo API](/docs/project-todo). Start a fresh project and work through sign-in, validation, ownership, and request tests.
+1. [Install Luxid](/docs/installation). Set up Xenith and get a copy of the framework.
+2. [Make your first request](/docs/first-app). Write a small server and see a real response in your terminal.
+3. [Build a Todo API](/docs/project-todo). Work through accounts, a database, validation, ownership, and tests.
+
+## Three ideas to know
+
+| Idea | What it is |
+| --- | --- |
+| Handler | A function from a `Request` to a `Response`. Every page and every API call is one. |
+| Controller | A file with a `routes` function, which returns the routes of one part of your site. |
+| Middleware | A handler that runs around others, for example to check who is signed in. |
 
 ## Follow a request through the files
 
-When you request `GET /todos`, the mount in `src/application.lua` points Luxid to the todos controller. Its `route()` function chooses the action for that HTTP method and path. The action receives a `context` containing the request, asks a model for records, and uses the context to return JSON.
+This is how the files of the [Todo tutorial](/docs/project-todo) work together when someone asks for `GET /todos`:
 
-| Open this file | When you want to… |
+| Open this file | What happens there |
 | --- | --- |
-| `src/controllers/todos.lua` | Choose a route, handle a request, or change the response |
-| `src/models/todos.lua` | Describe the fields on a Todo record |
-| `src/migrations/` | Create a table or change its columns |
-| `src/tests/todos.lua` | Check what a client receives |
+| `src/main.xen` | The server starts and opens the database |
+| `src/site.xen` | `/todos` is given to the todos controller |
+| `src/controllers/todos.xen` | A route picks the handler, which reads the database and answers with JSON |
+| `tests/src/main.xen` | The same requests are made without a server, to check the answers |
 
-A model describes the data your Lua code works with. A migration changes the database that stores it. Luxid keeps those decisions explicit so you can review a schema change before applying it.
+Nothing is registered behind your back. Every step is a function call that you can read.
+
+## The compiler helps
+
+The shape of the data you accept is a `struct`. When a client sends JSON that doesn't fit, it gets an answer that says what is wrong, without any code of yours. Mistakes in your own code, such as a wrong type or a misspelled function, are found before the program runs.
+
+Luxid was a framework in Lua until December 2026. The code of its last version is in the [0.1.0 Preview 2 release](https://github.com/ryokai-studios/luxid/releases/tag/v0.1.0-preview.2).

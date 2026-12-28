@@ -1,50 +1,115 @@
 # Make your first request
 
-Once `luxid --version` works, open a terminal where you keep projects. This exercise uses a separate app called `first-api` so you can start the longer Todo tutorial in a fresh directory.
+Once `xenith doctor` is happy and you have [a copy of Luxid](/docs/installation), open a terminal where you keep projects.
 
-## Create the app
-
-```sh
-luxid new first-api
-cd first-api
-luxid doctor
-```
-
-Run the remaining app commands from this directory. Doctor checks your runtime and database configuration. A message about a missing SQLite file is expected before the first database operation.
-
-## Add one endpoint
+## Create the project
 
 ```sh
-luxid gen controller todos
-luxid routes
+xenith new first_api
+cd first_api
 ```
 
-Look for `GET /todos`. Open `src/controllers/todos.lua` and find the `index` action. Its query asks for up to 50 records ordered by ID. The generator also wrote a model, a test, and a migration, and registered the controller in `src/application.lua`.
+This makes a `xenith.toml`, which describes the project, and `src/main.xen`, where the program starts. Names of projects use lowercase letters, digits and underscores.
 
-## Create the table and run the app
+Add Luxid at the end of `xenith.toml`, so that the file looks like this:
+
+```toml xenith.toml
+[package]
+name = "first_api"
+version = "0.1.0"
+edition = "2028"
+
+[dependencies]
+luxid = { path = "~/luxid" }
+```
+
+## Write a handler
+
+Replace everything in `src/main.xen`:
+
+```xenith src/main.xen
+grab { router, get, listen, logger, text, Request, Response } from "luxid";
+
+function home(request: Request) -> Response {
+    return text("Hello from Luxid");
+}
+
+function main() -> i32 {
+    let server = listen("127.0.0.1:8080", {});
+    let site = router()
+        .add(get("/", home))
+        .layer(logger);
+
+    server.serve(site);
+    return 0;
+}
+```
+
+- `grab` brings names from a module into this file.
+- `home` is a handler. It takes a `Request` and returns a `Response`.
+- `listen` opens the port. The `{}` holds [options](/docs/configuration), and here there are none.
+- `get("/", home)` is a route: `GET /` is answered by `home`.
+- `layer(logger)` prints a line for every request.
+
+## Run it
 
 ```sh
-luxid migrate
-luxid test
-luxid dev
+xenith run
 ```
 
-The first command applies the migration to your development database. The second runs the generated test using a disposable database. Leave the server running and open another terminal.
+Leave it running and open another terminal:
 
 ```sh
-curl -i http://127.0.0.1:8080/todos
+curl -i http://127.0.0.1:8080/
 ```
 
-Look for HTTP **200** and the JSON body `[]`. The brackets mean your route returned a list with zero records. If you get a 404, compare the URL with the output of `luxid routes`. If the port is busy, start with `luxid dev --port 8081` and change the port in the request too.
+Look for the status **200** and the text `Hello from Luxid`. If another program uses the port, change `8080` in both places.
 
-## Change what the client sees
+## Answer with JSON
 
-In `src/controllers/todos.lua`, temporarily replace the body of `controller.index(context)` with this line:
+Stop the server with Ctrl-C. Replace `src/main.xen` with this version, which has a second route:
 
-```lua
-return context:json({ message = "Hello from Luxid" })
+```xenith src/main.xen
+grab { router, get, listen, logger, text, json, Request, Response } from "luxid";
+
+struct Greeting {
+    message: string,
+    language: string
+}
+
+function home(request: Request) -> Response {
+    return text("Hello from Luxid");
+}
+
+function greet(request: Request) -> Response {
+    let name = request.param("name");
+
+    return json(Greeting {
+        message: "Hello, {name}!",
+        language: request.query("language", "en")
+    });
+}
+
+function main() -> i32 {
+    let server = listen("127.0.0.1:8080", {});
+    let site = router()
+        .add(get("/", home))
+        .add(get("/hello/:name", greet))
+        .layer(logger);
+
+    server.serve(site);
+    return 0;
+}
 ```
 
-Save and repeat the curl request after the server reloads. You should see `{"message":"Hello from Luxid"}`. Restore the original body before running the generated test again. Press Ctrl-C in the server terminal when you finish.
+Run `xenith run` again, and ask for the new route:
 
-Ready to store real data? [Build a Todo API](/docs/project-todo) adds fields, writes, and sign-in.
+```sh
+curl "http://127.0.0.1:8080/hello/Ama?language=tw"
+```
+
+You get `{"message":"Hello, Ama!","language":"tw"}`. The `:name` in the route became `request.param("name")`, the part after the `?` became `request.query`, and `json` turned the struct into text.
+
+The compiler checks all of this. Try to remove the line with `language:` and run it again: it names the missing field, and no server starts.
+
+Ready to store real data? [Build a Todo API](/docs/project-todo) adds a database, accounts, and tests.
