@@ -1,1 +1,12 @@
+/docs/models    /docs/database   301
+/docs/migrations    /docs/database   301
+/docs/validation    /docs/requests   301
+/docs/storage    /docs/forms   301
+/docs/fakes    /docs/testing   301
+/docs/repl    /docs/database   301
+/docs/project-ecommerce    /docs/project-todo   301
+/docs/caching    /docs/introduction   301
+/docs/mail    /docs/introduction   301
+/docs/jobs    /docs/introduction   301
+/docs/agents    /docs/introduction   301
 /*    /index.html   200
