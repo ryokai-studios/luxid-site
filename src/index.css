@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { --bg:#fcfbf8; --ink:#211e1a; --muted:#645e54; --line:#dcd7cc; --panel:#f2efe8; --accent:#825713; color-scheme:light }
+:root { --bg:#eae3de; --ink:#211e1a; --muted:#5a544b; --line:#cdc3ba; --panel:#dfd7d0; --accent:#75490b; color-scheme:light }
 :root.dark { --bg:#161614; --ink:#f4f1e8; --muted:#bab5a8; --line:#393832; --panel:#22221e; --accent:#e9bd73; color-scheme:dark }
 body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.65 Inter,system-ui,sans-serif }
 header { background:var(--bg)!important; border-bottom:1px solid var(--line) }
