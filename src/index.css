@@ -65,7 +65,7 @@ dialog {width:min(540px,92vw); background:var(--bg);color:var(--ink);border:1px 
 .guide-actions button { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--muted); padding:7px 10px; font-size:13px; cursor:pointer }
 .guide-actions button:hover { color:var(--ink); border-color:var(--accent) }
 
-/* Give Lua tokens more separation while keeping the code block compact. */
+/* Give tokens more separation while keeping the code block compact. */
 .prose pre .hljs-variable,.prose pre .hljs-params { color:#8fc7dc }
 .prose pre .hljs-property,.prose pre .hljs-attr { color:#d7b879 }
 .prose pre .hljs-operator,.prose pre .hljs-punctuation { color:#aaa4ba }
@@ -75,18 +75,17 @@ dialog {width:min(540px,92vw); background:var(--bg);color:var(--ink);border:1px 
 .terminal .hljs-operator,.terminal .hljs-punctuation { color:#aaa4ba }
 .terminal .hljs-title.function_,.terminal .hljs-function { color:#7fc8c2 }
 
-/* Keep ordinary Lua identifiers white; reserve color for syntax tokens. */
-.prose pre code.language-lua,.terminal code.language-lua { color:#f0ede5 }
-.prose pre code.language-lua .hljs-keyword,.terminal code.language-lua .hljs-keyword { color:#f0a36c }
-.prose pre code.language-lua .hljs-built_in,.terminal code.language-lua .hljs-built_in { color:#73c9d2 }
-.prose pre code.language-lua .hljs-literal,.terminal code.language-lua .hljs-literal { color:#d994d2 }
-.prose pre code.language-lua .hljs-string,.terminal code.language-lua .hljs-string { color:#a9cd7b }
-.prose pre code.language-lua .hljs-number,.terminal code.language-lua .hljs-number { color:#d69ae0 }
-.prose pre code.language-lua .hljs-comment,.terminal code.language-lua .hljs-comment { color:#8e938b }
-.prose pre code.language-lua .hljs-title,.terminal code.language-lua .hljs-title { color:#75c8bd }
-.prose pre code.language-lua .hljs-built_in,.terminal code.language-lua .hljs-built_in { color:#f0ede5 }
-.prose pre code.language-lua .hljs-lua-field,.terminal code.language-lua .hljs-lua-field { color:#c4a0e8 }
-.prose pre code.language-lua .hljs-built_in,.terminal code.language-lua .hljs-built_in { color:#f0ede5 }
-.prose pre code.language-lua .hljs-lua-member,.terminal code.language-lua .hljs-lua-member { color:#c4a0e8 }
-.prose pre code.language-lua .hljs-lua-function,.terminal code.language-lua .hljs-lua-function,.prose pre code.language-lua .hljs-title,.terminal code.language-lua .hljs-title { color:#c4a0e8 }
-.prose pre code.language-lua .hljs-lua-assert,.terminal code.language-lua .hljs-lua-assert { color:#b87945 }
+/* Keep ordinary Xenith names white; reserve color for syntax tokens. */
+.prose pre code.language-xenith,.terminal code.language-xenith { color:#f0ede5 }
+.prose pre code.language-xenith .hljs-keyword,.terminal code.language-xenith .hljs-keyword { color:#f0a36c }
+.prose pre code.language-xenith .hljs-literal,.terminal code.language-xenith .hljs-literal { color:#d994d2 }
+.prose pre code.language-xenith .hljs-built_in,.terminal code.language-xenith .hljs-built_in { color:#73c9d2 }
+.prose pre code.language-xenith .hljs-type,.terminal code.language-xenith .hljs-type { color:#8fc7dc }
+.prose pre code.language-xenith .hljs-string,.terminal code.language-xenith .hljs-string { color:#a9cd7b }
+.prose pre code.language-xenith .hljs-subst,.terminal code.language-xenith .hljs-subst { color:#f0ede5 }
+.prose pre code.language-xenith .hljs-number,.terminal code.language-xenith .hljs-number { color:#d69ae0 }
+.prose pre code.language-xenith .hljs-comment,.terminal code.language-xenith .hljs-comment { color:#8e938b }
+.prose pre code.language-xenith .hljs-attr,.terminal code.language-xenith .hljs-attr { color:#d7b879 }
+.prose pre code.language-xenith .hljs-title.function_,.terminal code.language-xenith .hljs-title.function_ { color:#c4a0e8 }
+.code-file { display:block; margin-bottom:12px; padding-right:64px; color:#969184; font:12px/1.5 ui-monospace,monospace }
+.terminal .code-copy { display:none }
