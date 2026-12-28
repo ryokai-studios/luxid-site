@@ -1,406 +1,523 @@
-# Build a Todo API with Luxid (Beginner tutorial)
+# Build a Todo API with Luxid
 
-This is the beginner tutorial. We will build a small JSON API one piece at a time. You do not need to know Lua yet: each new piece of syntax is explained before we use it. You will create an app, add authentication, store todos in a database, protect each user's records, and exercise the API with HTTP requests.
-
-The tutorial uses SQLite so you can start without configuring a database server. Luxid also supports PostgreSQL and MySQL; models and schema-builder migrations can work with any of the three databases.
+We will build a small JSON API one piece at a time, with accounts, a database, and tests. You do not need to know Xenith yet: each new piece is explained when we use it. Each step ends with a program that runs.
 
 ## What you will build
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| POST | /tokens | Sign in and receive a bearer token |
+| POST | /accounts | Make an account |
+| POST | /accounts/sign-in | Sign in |
+| POST | /accounts/sign-out | Sign out |
 | GET | /todos | List your todos |
 | POST | /todos | Create a todo |
 | GET | /todos/:id | Read one todo |
-| PATCH | /todos/:id | Change its title or completion state |
+| PATCH | /todos/:id | Change its title, or mark it as done |
 | DELETE | /todos/:id | Delete it |
 
-Every todo belongs to the signed-in user. A user's token cannot read, change, or delete another user's todo.
+Every todo belongs to an account. Nobody can read, change, or delete the todos of someone else.
 
-## 1. Create the application
+## 1. Create the project
 
-Run `luxid new` from the directory where you keep projects. Install the CLI first using the [installation guide](/docs/installation). Start in a new directory name for this tutorial. If you already used `todo-api` for the installation smoke test, use `todo-tutorial` in place of `todo-api` throughout.
-
-```sh
-luxid new todo-api
-cd todo-api
-```
-
-The generated app starts in `src/application.lua` and uses SQLite by default. The `luxid` command on your PATH runs the framework version bundled in the app’s hidden `.luxid/` directory.
-
-**Check your understanding:** Which file will hold the database? Do you need to start PostgreSQL before running the app?
-
-<details>
-<summary>Answer</summary>
-
-The database file is `storage/development.sqlite3`. Luxid creates it when the first database operation runs. You do not need PostgreSQL for this tutorial.
-
-</details>
-
-## 2. Generate authentication and the Todo feature
-
-Use `luxid gen` to add authentication and scaffold the Todo controller:
+[Install Luxid](/docs/installation) first. Then:
 
 ```sh
-luxid gen auth
-luxid gen controller todos
+xenith new todo_api
+cd todo_api
+mkdir src/controllers
 ```
 
-Each command adds its mount to `src/application.lua`. Open that file and find these two lines. Keep the generated configuration around them:
+Add Luxid to `xenith.toml`:
 
-```lua
-app:mount("/", require("src.controllers.auth").route())
-app:mount("/todos", require("src.controllers.todos").route())
+```toml xenith.toml
+[package]
+name = "todo_api"
+version = "0.1.0"
+edition = "2028"
+
+[dependencies]
+luxid = { path = "~/luxid" }
 ```
 
-The auth router provides `POST /tokens`. The generated todo controller currently provides a simple list endpoint. We will replace it with an authenticated CRUD API.
+## 2. Let people make an account
 
-**Try it:** Run `luxid routes`. Find the route that will receive `GET /todos` and the route that will receive `POST /tokens`.
+A controller is a file with a `routes` function. Create `src/controllers/accounts.xen`:
 
-## 3. Give todos the fields they need
+```xenith src/controllers/accounts.xen
+grab { post, json, empty, fail, limit, Route, Request, Response } from "luxid";
+grab { hash_password, check_password } from "std::crypto";
+grab { prepare, bind_string, step, column_i64, column_string, finalize } from "std::db";
 
-The controller generator created a `Todo` model and a migration containing only an ID. Open `src/models/todos.lua` and define the fields:
+struct Credentials {
+    email: string,
+    password: string
+}
 
-```lua
-local Model = require("luxid.database.orm.model")
-local field = Model.field
+struct Account {
+    id: i64,
+    email: string
+}
 
-local Todo = Model.define("Todo", {
-    id = field.integer(),
-    user_id = field.integer(),
-    title = field.string(),
-    completed = field.boolean(),
-})
+export function routes(database: i64) -> list<Route> {
+    return [
+        post("/", fn(request: Request) -> Response => sign_up(database, request)),
+        post("/sign-in", fn(request: Request) -> Response => sign_in(database, request)).with(limit({ requests: 5, seconds: 60 })),
+        post("/sign-out", fn(request: Request) -> Response => empty(204).without_session())
+    ];
+}
 
-return Todo
-```
+function sign_up(database: i64, request: Request) -> Response {
+    let input = request.read_json<Credentials>();
+    if (input.email == "") return fail(422, "the email is empty");
+    if (len(input.password) < 12) return fail(422, "the password needs 12 characters");
 
-Model names determine table names: `Todo` maps to `todos`. The fields describe which values a loaded record contains and which values Luxid permits writes to.
+    let hash = hash_password(input.password);
 
-Now open the generated `src/migrations/*_create_todos.lua` file. Replace the `migration.up` function with:
+    # Nothing comes back if this email has an account.
+    let query = prepare(database, "insert into accounts (email, password) values (?, ?) on conflict do nothing returning id");
+    bind_string(query, 1, input.email);
+    bind_string(query, 2, hash);
+    let id = step(query) ? column_i64(query, 0) : 0i64;
+    finalize(query);
 
-```lua
-function migration.up(schema)
-    schema:create_table("todos", function(columns)
-        columns:id()
-        columns:integer("user_id"):references("users", "id", { on_delete = "cascade" })
-        columns:string("title", 200)
-        columns:boolean("completed"):default(false)
-    end)
-    schema:create_index("todos", { "user_id", "id" }, { name = "todos_user_id_id_idx" })
-end
-```
+    if (id == 0) return fail(422, "this email has an account");
 
-Replace `migration.down` with:
+    return welcome(id, input.email).with_status(201);
+}
 
-```lua
-function migration.down(schema)
-    schema:drop_index("todos_user_id_id_idx", "todos")
-    schema:drop_table("todos")
-end
-```
+function sign_in(database: i64, request: Request) -> Response {
+    let input = request.read_json<Credentials>();
 
-The foreign key makes the owner mandatory. Deleting a user cascades to their todos. The index supports listing one user's todos in ID order.
+    let query = prepare(database, "select id, password from accounts where email = ?");
+    bind_string(query, 1, input.email);
+    let found = step(query);
+    let id = found ? column_i64(query, 0) : 0i64;
+    let hash = found ? column_string(query, 1) : "";
+    finalize(query);
 
-**Pause and predict:** What should the database do if a request tries to create a todo with no `user_id`?
+    # Without an account this takes as long, and nothing fits.
+    if (!check_password(input.password, hash)) return fail(401, "wrong email or password");
 
-<details>
-<summary>Answer</summary>
+    return welcome(id, input.email);
+}
 
-The `user_id` column is non-null by default. The database rejects the insert. In our controller, the user ID comes from the authenticated request context, never from client input.
+# Starts a new session, so that nothing of an earlier one stays in it.
+function welcome(id: i64, email: string) -> Response {
+    let account = Account {
+        id: id,
+        email: email
+    };
 
-</details>
-
-## 4. Add a policy for ownership
-
-Create `src/policies/todos.lua`:
-
-```lua
-local function is_owner(user, todo)
-    return user.id == todo.user_id
-end
-
-return {
-    view = is_owner,
-    edit = is_owner,
-    delete = is_owner,
+    return json(account).without_session().with_session("account", "{id}");
 }
 ```
 
-Luxid pairs this policy with `src/models/todos.lua` when the app loads because both files are named `todos.lua`.
+There is a lot here, so take it in parts:
 
-The authorization rule is intentionally small: a user may act on a todo only when its `user_id` matches their ID. Controllers call `context:authorize`; Luxid returns `403 Forbidden` when the policy denies the action.
+- A `struct` is a value with named fields. `read_json<Credentials>()` makes one from the body. If the email is missing, the client gets a 422 that says so, and the rest of the handler doesn't run.
+- `routes` needs the database, so it is a parameter. `fn(request: Request) -> Response => ...` is a small function that passes it on to the handler.
+- The `?` in the SQL are filled in by `bind_string`, counted from 1. Never put what a client sent into the text of the SQL.
+- `step` runs the query and says whether there is a row. The columns are counted from 0. `finalize` ends the query.
+- The database gets `hash_password(...)`, and never the password itself.
+- `with_session` remembers the account in a signed cookie. The client can read it, but can't change it.
+- `limit` allows five tries to sign in, and then one every 12 seconds.
 
-## 5. List and create todos
+## 3. Put the site together
 
-Run `luxid gen request create_todo` and replace `src/requests/create_todo.lua` with:
+Create `src/site.xen`. It has the tables and says where each controller is:
 
-```lua
-local Validation = require("luxid.validation.validation")
+```xenith src/site.xen
+grab { router, logger, sessions, Router } from "luxid";
+grab { routes as accounts } from "controllers/accounts";
+grab { execute } from "std::db";
 
-return Validation.define({
-    title = { type = "string", required = true, max = 200 },
-})
+export function make_tables(database: i64) -> null {
+    execute(database, "create table if not exists accounts (id integer primary key, email text not null unique, password text not null)");
+    execute(database, "create table if not exists todos (id integer primary key, account_id integer not null, title text not null, done integer not null default 0)");
+}
+
+export function site(database: i64, secret: string) -> Router {
+    return router()
+        .nest("/accounts", accounts(database))
+        .layer(sessions(secret, {}))
+        .layer(logger);
+}
 ```
 
-Replace `src/controllers/todos.lua` with the following first two actions:
+`export` lets other files use a function. `nest` puts all routes of a controller below `/accounts`.
 
-```lua
-local Router = require("luxid.http.router")
-local auth = require("luxid.auth.auth")
-local Todo = require("src.models.todos")
-local CreateTodo = require("src.requests.create_todo")
+Now replace `src/main.xen`, which starts it:
 
-local Todos = {}
+```xenith src/main.xen
+grab { listen } from "luxid";
+grab { site, make_tables } from "site";
+grab { open } from "std::db";
+grab { get as variable } from "std::env";
 
-local function present(todo)
-    return {
-        id = todo.id,
-        title = todo.title,
-        completed = todo.completed,
-    }
-end
+function main() -> i32 {
+    let secret = variable("SESSION_SECRET")[0];
+    let server = listen("127.0.0.1:8080", {});
+    let database = open("todos.db");
+    make_tables(database);
 
-function Todos.index(context)
-    local todos = Todo:where("user_id", context.user.id)
-        :order_by("id", "desc")
-        :limit(50)
-        :all()
-    local items = {}
-    for index, todo in ipairs(todos) do
-        items[index] = present(todo)
-    end
-    return context:json_array(items)
-end
-
-function Todos.create(context)
-    local input = context:validate(CreateTodo)
-    local todo = Todo:create({
-        user_id = context.user.id,
-        title = input.title,
-        completed = false,
-    })
-    return context:json(present(todo), 201)
-end
+    server.serve(site(database, secret));
+    return 0;
+}
 ```
 
-The controller gets the owner from `context.user`. The request body cannot choose its own `user_id`. `context:validate` reads and validates JSON only after the auth middleware allows the request.
+The secret signs the cookies. It comes from the environment, so that it isn't in your code. Make one and start the server:
 
-Add this `route()` function after the actions. `return Todos` is required so `require("src.controllers.todos")` returns the controller table. Without it, Lua returns `true`, and the application fails when it calls `.route()` on that value.
-
-```lua
-function Todos.route()
-    local routes = Router.new()
-    routes:get("/", auth.required, Todos.index)
-    routes:post("/", auth.required, Todos.create)
-    return routes
-end
-
-return Todos
+```sh
+export SESSION_SECRET=$(openssl rand -hex 32)
+xenith run
 ```
 
-## 6. Read, edit, and delete one todo
+In a second terminal, make an account. `-c` saves the cookie in a file:
 
-Insert the following helper and actions above `function Todos.route()` in `src/controllers/todos.lua`. Keep `return Todos` last. The helper finds a record and checks its policy. The record lookup happens first so a missing ID returns `404`; a record owned by someone else returns `403`.
-
-```lua
-local function find_authorized(context, action)
-    local todo = Todo:find(context.params.id)
-    if not todo then
-        return nil, context:json({ error = "Todo not found" }, 404)
-    end
-    context:authorize(action, todo)
-    return todo
-end
+```sh
+curl -i -c cookies.txt http://127.0.0.1:8080/accounts \
+  -d '{"email": "ama@example.com", "password": "a long password"}'
 ```
 
-Add the detail action:
+You get a **201** and `{"id":1,"email":"ama@example.com"}`.
 
-```lua
-function Todos.show(context)
-    local todo, response = find_authorized(context, "view")
-    if response then return response end
-    return context:json(present(todo))
-end
-```
-
-Run `luxid gen request edit_todo` and replace `src/requests/edit_todo.lua` with this definition. Fields omitted from a PATCH remain unchanged.
-
-```lua
-local Validation = require("luxid.validation.validation")
-
-return Validation.define({
-    title = { type = "string", max = 200 },
-    completed = { type = "boolean" },
-}, { partial = true })
-```
-
-Then add the action to the controller:
-
-```lua
-local EditTodo = require("src.requests.edit_todo")
-
-function Todos.edit(context)
-    local todo, response = find_authorized(context, "edit")
-    if response then return response end
-    local changes = context:validate(EditTodo)
-    todo:update(changes)
-    return context:json(present(todo))
-end
-```
-
-Add delete:
-
-```lua
-function Todos.remove(context)
-    local todo, response = find_authorized(context, "delete")
-    if response then return response end
-    todo:delete()
-    return context:no_content()
-end
-```
-
-Update `Todos.route()` to include the detail routes as well. Keep the collection routes from the previous section; replacing the function with only the detail routes will make `/todos` return `404` and fail the request test. The complete function should be:
-
-```lua
-function Todos.route()
-    local routes = Router.new()
-    routes:get("/", auth.required, Todos.index)
-    routes:post("/", auth.required, Todos.create)
-    routes:get("/:id", auth.required, Todos.show)
-    routes:patch("/:id", auth.required, Todos.edit)
-    routes:delete("/:id", auth.required, Todos.remove)
-    return routes
-end
-
-return Todos
-```
-
-**Checkpoint:** What response do you expect for (1) an anonymous request, (2) an invalid `completed` value, (3) a missing ID, and (4) another user's todo?
+**Try it:** Send a password with four characters, and then a body without an email. Which of the two answers did you write yourself?
 
 <details>
-<summary>Expected responses</summary>
+<summary>Answer</summary>
 
-1. `401 Unauthorized`
-2. `422 Unprocessable Entity`
-3. `404 Not Found`
-4. `403 Forbidden`
+`the password needs 12 characters` is from your handler. `email is missing` is from `read_json`, because the body doesn't fit `Credentials`.
 
 </details>
 
-## 7. Add a request test
+## 4. List and create todos
 
-Replace `src/tests/todos.lua`. `Test.client()` loads the current app for you. Requests go through the real routes, middleware, validation, models, and policies in the same process.
+Create `src/controllers/todos.xen`:
 
-```lua
-local Test = require("luxid.testing.test")
-local auth = require("luxid.auth.auth")
-local client = Test.client()
+```xenith src/controllers/todos.xen
+grab { get, post, patch, delete, json, empty, fail, Route, Request, Response } from "luxid";
+grab { prepare, bind_i64, bind_string, bind_bool, step, column_i64, column_string, finalize } from "std::db";
+grab { parse_i64 } from "std::text";
 
-local first_id = auth.provision("Todo Owner", "todo-owner@example.test", "tutorial password")
-local other_id = auth.provision("Other User", "other-user@example.test", "tutorial password")
-local owner = client:bearer(auth.issue(first_id))
-local other = client:bearer(auth.issue(other_id))
+struct Todo {
+    id: i64,
+    title: string,
+    done: bool
+}
 
-assert(client:get("/todos").status == 401)
-assert(owner:post("/todos", {}).status == 422)
+struct NewTodo {
+    title: string
+}
 
-local created = owner:post("/todos", { title = "Learn Luxid" })
-assert(created.status == 201 and created.body.completed == false)
-local path = "/todos/" .. created.body.id
+export function routes(database: i64) -> list<Route> {
+    return [
+        get("/", fn(request: Request) -> Response => index(database, request)),
+        post("/", fn(request: Request) -> Response => create(database, request))
+    ];
+}
 
-assert(owner:get(path).status == 200)
-assert(other:get(path).status == 403)
-assert(other:patch(path, { completed = true }).status == 403)
+# A middleware for those who have signed in.
+export function signed_in(request: Request) -> Response {
+    let account = request.session("account", "");
+    if (account == "") return fail(401, "sign in first");
 
-local updated = owner:patch(path, { completed = true })
-assert(updated.status == 200 and updated.body.completed == true)
-assert(other:delete(path).status == 403)
-assert(owner:delete(path).status == 204)
-assert(owner:get(path).status == 404)
+    return request.with_value("account", account).next();
+}
+
+function number(value: string) -> i64 {
+    return match parse_i64(value) {
+        Some(found) => found
+        None => 0i64
+    };
+}
+
+# The todo in the row that a query is at.
+function read_todo(query: i64) -> Todo {
+    return Todo {
+        id: column_i64(query, 0),
+        title: column_string(query, 1),
+        done: column_i64(query, 2) == 1
+    };
+}
+
+function index(database: i64, request: Request) -> Response {
+    let query = prepare(database, "select id, title, done from todos where account_id = ? order by id");
+    bind_i64(query, 1, number(request.value("account")));
+
+    let mut todos: list<Todo> = [];
+    while (step(query)) todos = append(todos, read_todo(query));
+    finalize(query);
+
+    return json(todos);
+}
+
+function create(database: i64, request: Request) -> Response {
+    let input = request.read_json<NewTodo>();
+    if (input.title == "") return fail(422, "a todo needs a title");
+
+    let query = prepare(database, "insert into todos (account_id, title) values (?, ?) returning id, title, done");
+    bind_i64(query, 1, number(request.value("account")));
+    bind_string(query, 2, input.title);
+    step(query);
+    let todo = read_todo(query);
+    finalize(query);
+
+    return json(todo).with_status(201);
+}
 ```
 
-**Make it yours:** Add a test that tries to set `user_id` in a PATCH body. It should receive 422 because `user_id` is absent from the edit request definition.
+- `signed_in` is a middleware. It either answers 401 itself, or puts the account in the request and goes on with `next()`.
+- Texts in a session and in a path are strings. `parse_i64` makes a number of one. It gives an `Option`, which is `Some(number)` or `None`, and `match` handles both.
+- `let mut` is a variable that can change. `while (step(query))` goes on for as long as there are rows.
+- The first two lines already name what the next step needs.
 
-Run the app's request tests:
+**Pause and predict:** What would happen if a client sent `{"title": "Buy milk", "account_id": 2}`?
+
+<details>
+<summary>Answer</summary>
+
+The todo belongs to the account that is signed in. `NewTodo` has only a title, and the account comes from the session, never from the body.
+
+</details>
+
+Now give the controller a place. Replace `src/site.xen`:
+
+```xenith src/site.xen
+grab { router, logger, sessions, Router } from "luxid";
+grab { routes as accounts } from "controllers/accounts";
+grab { routes as todos, signed_in } from "controllers/todos";
+grab { execute } from "std::db";
+
+export function make_tables(database: i64) -> null {
+    execute(database, "create table if not exists accounts (id integer primary key, email text not null unique, password text not null)");
+    execute(database, "create table if not exists todos (id integer primary key, account_id integer not null, title text not null, done integer not null default 0)");
+}
+
+export function site(database: i64, secret: string) -> Router {
+    return router()
+        .nest("/accounts", accounts(database))
+        .nest("/todos", todos(database).all_with(signed_in))
+        .layer(sessions(secret, {}))
+        .layer(logger);
+}
+```
+
+`all_with(signed_in)` puts the middleware around every route of the controller. Stop the server with Ctrl-C, start it again with `xenith run`, and send the cookie along with `-b`:
 
 ```sh
-luxid test
+curl -b cookies.txt http://127.0.0.1:8080/todos -d '{"title": "Buy milk"}'
+curl -b cookies.txt http://127.0.0.1:8080/todos
+curl http://127.0.0.1:8080/todos
 ```
 
-The test runner reads the app's SQLite configuration and uses a separate temporary database file. Your development database remains unchanged.
+The first makes a todo, the second lists it, and the third has no cookie and gets `{"error":"sign in first"}`.
 
-**Try it:** Run `luxid gen factory todos` and have the function in `src/factories/todos.lua` return `{ title = "Test todo " .. sequence, completed = false }`. In a request test, use `Todo:factory():create({ user_id = first_id })` when you need a Todo already in the database. For demo data you can load into a development database on demand, see [Factories and seeders](/docs/migrations#factories-and-seeders).
+## 5. Read, change and delete one todo
 
-## 8. Migrate and start the API
+In `src/controllers/todos.xen`, replace the `routes` function:
 
-Apply the app's migrations, then run the server:
+```xenith src/controllers/todos.xen replace:routes
+export function routes(database: i64) -> list<Route> {
+    return [
+        get("/", fn(request: Request) -> Response => index(database, request)),
+        post("/", fn(request: Request) -> Response => create(database, request)),
+        get("/:id", fn(request: Request) -> Response => show(database, request)),
+        patch("/:id", fn(request: Request) -> Response => change(database, request)),
+        delete("/:id", fn(request: Request) -> Response => remove(database, request))
+    ];
+}
+```
+
+Then add this at the end of the file:
+
+```xenith src/controllers/todos.xen add
+struct Change {
+    title: Option<string>,
+    done: Option<bool>
+}
+
+# The todo that the path names, if it belongs to who is asking.
+function find_todo(database: i64, request: Request) -> Option<Todo> {
+    let query = prepare(database, "select id, title, done from todos where id = ? and account_id = ?");
+    bind_i64(query, 1, number(request.param("id")));
+    bind_i64(query, 2, number(request.value("account")));
+
+    if (!step(query)) {
+        finalize(query);
+        return None;
+    }
+
+    let todo = read_todo(query);
+    finalize(query);
+
+    return Some(todo);
+}
+
+function missing() -> Response {
+    return fail(404, "there is no such todo");
+}
+
+function show(database: i64, request: Request) -> Response {
+    return match find_todo(database, request) {
+        Some(todo) => json<Todo>(todo)
+        None => missing()
+    };
+}
+
+function change(database: i64, request: Request) -> Response {
+    let input = request.read_json<Change>();
+
+    return match find_todo(database, request) {
+        Some(todo) => save(database, todo, input)
+        None => missing()
+    };
+}
+
+# What the client left out stays as it was.
+function save(database: i64, todo: Todo, input: Change) -> Response {
+    let title = match input.title {
+        Some(new_title) => new_title
+        None => todo.title
+    };
+    let done = match input.done {
+        Some(new_done) => new_done
+        None => todo.done
+    };
+    if (title == "") return fail(422, "a todo needs a title");
+
+    let query = prepare(database, "update todos set title = ?, done = ? where id = ? returning id, title, done");
+    bind_string(query, 1, title);
+    bind_bool(query, 2, done);
+    bind_i64(query, 3, todo.id);
+    step(query);
+    let saved = read_todo(query);
+    finalize(query);
+
+    return json(saved);
+}
+
+function remove(database: i64, request: Request) -> Response {
+    let query = prepare(database, "delete from todos where id = ? and account_id = ?");
+    bind_i64(query, 1, number(request.param("id")));
+    bind_i64(query, 2, number(request.value("account")));
+    step(query);
+    finalize(query);
+
+    return empty(204);
+}
+```
+
+A field with the type `Option` may be missing in the JSON, so a client can send only what changes. In a `match`, `json` can't work out by itself what it gets, so `json<Todo>` says it.
+
+Start the server again and try it:
 
 ```sh
-luxid migrate
-luxid dev
+curl -b cookies.txt -X PATCH http://127.0.0.1:8080/todos/1 -d '{"done": true}'
+curl -i -b cookies.txt -X DELETE http://127.0.0.1:8080/todos/1
+curl -i -b cookies.txt http://127.0.0.1:8080/todos/1
 ```
 
-Keep the server running. In a second terminal, move to the application directory before running the account command:
+**Check your understanding:** Someone else asks for a todo of yours. Why is the answer 404 and not 403?
+
+<details>
+<summary>Answer</summary>
+
+`find_todo` looks for the todo and its owner in one query, so a todo of someone else is the same as one that doesn't exist. A 403 would tell them that it does.
+
+</details>
+
+## 6. Test it
+
+A site can answer a request without a server, so tests need no port. They are a small project of their own, inside the first one:
 
 ```sh
-cd /path/to/todo-api
+mkdir -p tests/src
 ```
 
-Create a user. Luxid prompts for a password without echoing it:
+Create `tests/xenith.toml`. It uses your project as a library:
+
+```toml tests/xenith.toml
+[package]
+name = "todo_tests"
+version = "0.1.0"
+edition = "2028"
+
+[dependencies]
+luxid = { path = "~/luxid" }
+todo_api = { path = ".." }
+```
+
+Create `tests/src/main.xen`:
+
+```xenith tests/src/main.xen
+grab { test_request, body_text, Response, Router } from "luxid";
+grab { site, make_tables } from "todo_api/site";
+grab { open } from "std::db";
+grab { split } from "std::text";
+
+function check(what: string, found: string, expected: string) -> null {
+    if (found != expected) panic("{what}: found {found}, expected {expected}");
+}
+
+# The status and the body of an answer in one text.
+function show(response: Response) -> string {
+    return "{response.status} {body_text(response)}";
+}
+
+# Makes an account, and gives the cookie that a browser would send back.
+function sign_up(app: Router, email: string) -> string {
+    let body = "{{\"email\": \"{email}\", \"password\": \"a long password\"}}";
+    let response = app.handle(test_request("POST", "/accounts", body));
+    check("an account", "{response.status}", "201");
+
+    for (header in response.headers) {
+        if (header[0] == "Set-Cookie") return split(header[1], ";")[0];
+    }
+
+    return "";
+}
+
+function ask(app: Router, cookie: string, method: string, path: string, body: string) -> string {
+    return show(app.handle(test_request(method, path, body).with_header("Cookie", cookie)));
+}
+
+function main() -> i32 {
+    let database = open(":memory:");
+    make_tables(database);
+    let app = site(database, "a secret that is only for the tests");
+
+    let ama = sign_up(app, "ama@example.com");
+    let kofi = sign_up(app, "kofi@example.com");
+
+    check("a visitor", ask(app, "", "GET", "/todos", ""), "401 {{\"error\":\"sign in first\"}}");
+    check("a new todo", ask(app, ama, "POST", "/todos", "{{\"title\": \"Buy milk\"}}"), "201 {{\"id\":1,\"title\":\"Buy milk\",\"done\":false}}");
+    check("one that is done", ask(app, ama, "PATCH", "/todos/1", "{{\"done\": true}}"), "200 {{\"id\":1,\"title\":\"Buy milk\",\"done\":true}}");
+
+    check("a list of someone else", ask(app, kofi, "GET", "/todos", ""), "200 []");
+    check("a todo of someone else", ask(app, kofi, "GET", "/todos/1", ""), "404 {{\"error\":\"there is no such todo\"}}");
+    ask(app, kofi, "DELETE", "/todos/1", "");
+    check("it is still there", ask(app, ama, "GET", "/todos/1", ""), "200 {{\"id\":1,\"title\":\"Buy milk\",\"done\":true}}");
+
+    echo("all tests passed");
+    return 0;
+}
+```
+
+- `:memory:` is a database that is gone when the program ends, so every run starts empty.
+- `{name}` in a string puts a value in. For a brace of its own, write it twice: `{{`.
+
+Run them:
 
 ```sh
-luxid user create learner@example.test "Todo Learner"
+cd tests
+xenith run
 ```
 
-Sign in:
+You see `all tests passed`. To check that the tests notice a mistake, remove `and account_id = ?` and its `bind_i64` line from `find_todo`, and run them again.
 
-```sh
-curl -i http://127.0.0.1:8080/tokens \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"learner@example.test","password":"YOUR_PASSWORD"}'
-```
+## Where to go next
 
-Copy the `token` value from the response into a shell variable:
-
-```sh
-export LUXID_TOKEN='PASTE_TOKEN_HERE'
-```
-
-Create a todo:
-
-```sh
-curl -i http://127.0.0.1:8080/todos \
-  -H "Authorization: Bearer $LUXID_TOKEN" \
-  -H 'Content-Type: application/json' \
-  -d '{"title":"Learn Active Record"}'
-```
-
-Copy the `id` from the create response into `TODO_ID`, then use it in the remaining requests:
-
-```sh
-export TODO_ID='PASTE_ID_HERE'
-```
-
-```sh
-curl -i http://127.0.0.1:8080/todos \
-  -H "Authorization: Bearer $LUXID_TOKEN"
-curl -i "http://127.0.0.1:8080/todos/$TODO_ID" \
-  -H "Authorization: Bearer $LUXID_TOKEN"
-curl -i -X PATCH "http://127.0.0.1:8080/todos/$TODO_ID" \
-  -H "Authorization: Bearer $LUXID_TOKEN" \
-  -H 'Content-Type: application/json' \
-  -d '{"completed":true}'
-curl -i -X DELETE "http://127.0.0.1:8080/todos/$TODO_ID" \
-  -H "Authorization: Bearer $LUXID_TOKEN"
-```
-
-The list, detail, and mutation routes require a bearer token. Add the `Authorization` header to each request after sign-in.
-
-## 9. Where to go next
-
-- Add due dates with a new migration, a `field.integer()` timestamp, validation, and a filter.
-- Add pagination with `Todo:where(...):paginate(...)` and return the result with `context:json_page(...)`.
-- Add a `close` action and policy rule if you want a dedicated operation instead of changing `completed` through PATCH.
-- Try PostgreSQL by setting `LUXID_DATABASE=postgres` in `.env` along with `PGDATABASE`, `PGUSER`, `PGHOST`, and `PGPORT`, then running the same migrations.
-- Try MySQL by changing the driver to `mysql`, setting `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLHOST`, and `MYSQLPORT`, and installing LuaSQL's MySQL driver for CLI commands.
+- [Forms and uploads](/docs/forms), for a site with pages of its own.
+- [Calls from other sites](/docs/cors), so that a page on another address can use your API.
+- [WebSockets](/docs/websockets), to show changes as they happen.
+- [Options](/docs/configuration), for HTTPS and more processor cores.
