@@ -1,51 +1,55 @@
-# Add accounts to a fresh app
+# Accounts and passwords
 
-From the generated app directory, run `luxid gen auth`. It creates editable files under `src/models/`, `src/controllers/`, and `src/tests/` and a migration in the configured migration directory. The migration creates the users, credentials, and bearer-token tables. The bundled issues example already owns those tables.
+Luxid has the parts for accounts: signed [sessions](/docs/sessions), limits, and middleware. Passwords come from Xenith's `std::crypto`. You put them together, so you can see everything that happens. The [Todo tutorial](/docs/project-todo) does it for a JSON API, and [`examples/accounts`](https://github.com/ryokai-studios/luxid/tree/main/examples/accounts) for a site with forms.
 
-The generator mounts the auth controller at `/` in `src/application.lua`:
+## Store a hash, not the password
 
-```lua
-app:mount("/", require("src.controllers.auth").route())
+```xenith
+grab { hash_password, check_password } from "std::crypto";
+
+let hash = hash_password(form.password);
+let right = check_password(form.password, hash);
 ```
 
-With the default SQLite configuration, apply the migration, create an account, and start the app:
+Store the hash in the database. It is slow to calculate on purpose, and takes 32 MB of memory for a moment, so that guessing is expensive.
 
-```sh
-luxid migrate
-luxid user create sam@example.test "Sam"
-luxid test
-luxid dev
-```
+When there is no account with that email, still call `check_password` with an empty hash. It takes as long and is never right, so nobody can find out which emails have an account by measuring the time.
 
-To use PostgreSQL instead, set `LUXID_DATABASE=postgres` in `.env` and configure `PGDATABASE`, `PGHOST`, `PGPORT`, and `PGUSER`. Set `PGPASSWORD` only if your server requires it.
+## Sign in
 
-For MySQL, set `LUXID_DATABASE=mysql` in `.env` and configure `MYSQLDATABASE`, `MYSQLHOST`, `MYSQLPORT`, and `MYSQLUSER`. Set `MYSQLPASSWORD` when required. OpenResty provides the nonblocking request driver. Install `luasql-mysql` for command-line migrations and `luxid test`:
-
-```sh
-luarocks install luasql-mysql
-```
-
-The MySQL user needs permission to create and drop databases if you use `luxid test`, which makes a disposable database for the suite. MySQL schema changes may commit individually because MySQL implicitly commits many DDL statements.
-
-Password sign-in uses libsodium. The account commands prompt with terminal echo disabled and also accept a single password line on stdin. Use `luxid user reset-password sam@example.test` for a trusted operator reset. Duplicate email addresses fail atomically, including when the email differs only in case.
-
-| Endpoint | Behavior |
-| --- | --- |
-| `POST /tokens` | Send `email` and `password` for a bearer token and its Unix expiry time. |
-| `GET /me` | Returns the authenticated user’s ID and name. |
-| `PATCH /me/password` | Send a bearer token, `current_password`, and the new `password`. Success returns 204 and revokes all of the user’s tokens. |
-| `DELETE /tokens/current` | Revokes the bearer token used for the request. |
-
-## Authorize actions on a record
-
-Create `src/policies/todos.lua` to add rules for the model in `src/models/todos.lua`. Luxid pairs the files by name at startup.
-
-```lua
-return {
-    edit = function(user, todo)
-        return user.id == todo.user_id
-    end,
+```xenith
+function welcome(id: i64) -> Response {
+    return redirect("/")
+        .without_session()
+        .with_session("user", "{id}");
 }
 ```
 
-Call `context:authorize("edit", todo)` in the controller before updating the record. Luxid passes the authenticated user and record to the rule. A missing user, policy, or rule returns `403 Forbidden`, as does any rule result other than `true`. An explicit `app:policy(model, rules)` registration takes precedence over the matching file.
+`without_session` first ends the session that was there. Put a limit on the route, because of the guessing:
+
+```xenith
+post("/sign-in", sign_in).with(limit({ requests: 5, seconds: 60 }))
+```
+
+## Let only some in
+
+```xenith
+function signed_in(request: Request) -> Response {
+    let user = request.session("user", "");
+    if (user == "") return fail(401, "sign in first");
+
+    return request.with_value("user", user).next();
+}
+```
+
+Put it around a whole controller with `.nest("/todos", todos(database).all_with(signed_in))`. The handlers read `request.value("user")`.
+
+## Check who owns something
+
+Being signed in isn't enough to read a record. Ask for the record and its owner in the same query:
+
+```sql
+select id, title from todos where id = ? and account_id = ?
+```
+
+Someone else then gets the same 404 as for a record that doesn't exist. Take the account from the session, never from the body or the path.
