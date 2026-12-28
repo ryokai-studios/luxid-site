@@ -129,7 +129,7 @@ export default function Header({ onSearchClick }: Props) {
 
               {/* Icon buttons */}
               <a
-                href="https://github.com/jhayonline/luxid"
+                href="https://github.com/ryokai-studios/luxid"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={iconButtonClass}
@@ -258,7 +258,7 @@ export default function Header({ onSearchClick }: Props) {
                 </span>
                 <div className="flex items-center gap-2">
                   <a
-                    href="https://github.com/jhayonline/luxid"
+                    href="https://github.com/ryokai-studios/luxid"
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`p-2 rounded-lg transition-colors ${darkMode

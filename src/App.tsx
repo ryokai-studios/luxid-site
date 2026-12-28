@@ -1,28 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
-import { ArrowRight, BookOpen, Terminal, Layers, Download } from 'lucide-react'
+import { ArrowRight, BookOpen, FileCode, Layers, Radio, Download } from 'lucide-react'
 import Header from './components/Header'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { groups, pages, renderGuide } from './guides'
 import homeExample from '../content/home.md?raw'
 
-const repo = 'https://github.com/jhayonline/luxid'
+const repo = 'https://github.com/ryokai-studios/luxid'
 
 function Home() {
   return <main className="landing"><section className="hero">
-    <div><p className="eyebrow">Luxid / Lua web framework</p>
-      <h1>Build your API<br/>in <em>Lua.</em></h1>
-      <p className="lede">Write the controller. Define the model. Luxid connects them, with routing, authentication, and request tests built in.</p>
+    <div><p className="eyebrow">Luxid / Xenith web framework</p>
+      <h1>Build your API<br/>in <em>Xenith.</em></h1>
+      <p className="lede">Take a request, return a response. The compiler checks your code before it runs, and Luxid brings routes, sessions, uploads, and WebSockets.</p>
       <Link className="cta" to="/docs/installation">Install Luxid <ArrowRight size={17}/></Link>
-      <Link className="secondary" to="/docs/project-todo">Beginner: Build a Todo API →</Link>
-      <Link className="secondary" to="/docs/project-ecommerce">Advanced: Build an Ecommerce API →</Link>
+      <Link className="secondary" to="/docs/project-todo">Build a Todo API →</Link>
     </div>
-    <figure className="terminal"><figcaption><Terminal size={16}/> notebook / terminal</figcaption>
+    <figure className="terminal"><figcaption><FileCode size={16}/> src/main.xen</figcaption>
       <div dangerouslySetInnerHTML={{ __html: renderGuide(homeExample).html }}/></figure>
   </section><section className="paths">{[
-    { icon: BookOpen, slug: 'first-app', title: 'Your first endpoint', blurb: 'Go from an empty directory to a JSON response.' },
-    { icon: Layers, slug: 'models', title: 'Work with records', blurb: 'Define fields in Lua and query them with Active Record.' },
-    { icon: Terminal, slug: 'cli', title: 'Explore the CLI', blurb: 'Generate files, apply migrations, and run your app.' },
+    { icon: BookOpen, slug: 'first-app', title: 'Your first endpoint', blurb: 'Go from an empty folder to a JSON response.' },
+    { icon: Layers, slug: 'database', title: 'Store data', blurb: 'Keep records in SQLite and turn rows into structs.' },
+    { icon: Radio, slug: 'websockets', title: 'Send live updates', blurb: 'Talk to browsers over WebSockets, in rooms.' },
   ].map(({ icon: Icon, slug, title, blurb }) => <Link to={'/docs/' + slug} key={slug}><Icon/><h2>{title} ↗</h2><p>{blurb}</p></Link>)}</section></main>
 }
 
@@ -34,16 +33,16 @@ function About() {
   return <main className="about-page">
     <section className="about-intro">
       <p className="eyebrow">About Luxid</p>
-      <h1>A backend framework written in <em>Lua.</em></h1>
-      <p className="about-lede">Luxid gives Lua developers a clear path from an HTTP request to a useful response, with the pieces of a practical API already connected.</p>
+      <h1>A web framework written in <em>Xenith.</em></h1>
+      <p className="about-lede">Luxid gives Xenith a clear path from an HTTP request to a useful response, for JSON APIs and for whole sites.</p>
       <Link className="cta" to="/docs/introduction">Explore the docs <ArrowRight size={17}/></Link>
     </section>
     <section className="about-details" aria-label="How Luxid is built">
-      <article><span>01</span><h2>Lua at the center</h2><p>Build controllers and models in Lua, running on LuaJIT and OpenResty.</p></article>
-      <article><span>02</span><h2>One request at a time</h2><p>Keep routes with their controllers and make each request flow easy to follow.</p></article>
-      <article><span>03</span><h2>Ready to build</h2><p>Start with SQLite, then add authentication, migrations, validation, and tests as your API grows.</p></article>
+      <article><span>01</span><h2>Compiled and checked</h2><p>Your site becomes one native program. Wrong types and missing fields are found before it runs.</p></article>
+      <article><span>02</span><h2>One request at a time</h2><p>A handler is a function from a request to a response. Routes stay with their controllers, so each request is easy to follow.</p></article>
+      <article><span>03</span><h2>Ready to build</h2><p>Sessions, forms, uploads, limits, streaming, and WebSockets are there when your site needs them.</p></article>
     </section>
-    <p className="about-next">New to Luxid? <Link to="/docs/installation">Install the framework</Link>, <Link to="/docs/project-todo">build a Todo API</Link>, or continue with the <Link to="/docs/project-ecommerce">advanced Ecommerce API</Link>.</p>
+    <p className="about-next">New to Luxid? <Link to="/docs/installation">Install the framework</Link>, then <Link to="/docs/project-todo">build a Todo API</Link>.</p>
   </main>
 }
 
@@ -107,7 +106,7 @@ function Shell() {
   useEffect(() => {
     dialog.current?.close()
     const title = pages.find(p => location.pathname === '/docs/' + p.slug)?.title
-    document.title = (title || (location.pathname === '/about' ? 'About' : 'Build APIs in Lua')) + ' · Luxid'
+    document.title = (title || (location.pathname === '/about' ? 'About' : 'Build APIs in Xenith')) + ' · Luxid'
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
     else window.scrollTo(0, 0)
   }, [location])
