@@ -1,6 +1,6 @@
 # Install Luxid
 
-Luxid needs Xenith 0.8.9 or newer, on macOS or Linux. It has no installer of its own: a project names the folder that Luxid is in, and the compiler builds it into your program.
+Luxid needs Xenith 0.8.10 or newer, on macOS or Linux. It has no installer of its own: a project names the folder that Luxid is in, and the compiler builds it into your program.
 
 ## Install Xenith
 

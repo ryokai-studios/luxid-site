@@ -67,7 +67,7 @@ export function routes(database: i64) -> list<Route> {
 }
 
 function sign_up(database: i64, request: Request) -> Response {
-    let input = request.read_json<Credentials>();
+    let input: Credentials = request.read_json();
     if (input.email == "") return fail(422, "the email is empty");
     if (len(input.password) < 12) return fail(422, "the password needs 12 characters");
 
@@ -86,7 +86,7 @@ function sign_up(database: i64, request: Request) -> Response {
 }
 
 function sign_in(database: i64, request: Request) -> Response {
-    let input = request.read_json<Credentials>();
+    let input: Credentials = request.read_json();
 
     let query = prepare(database, "select id, password from accounts where email = ?");
     bind_string(query, 1, input.email);
@@ -114,7 +114,7 @@ function welcome(id: i64, email: string) -> Response {
 
 There is a lot here, so take it in parts:
 
-- A `struct` is a value with named fields. `read_json<Credentials>()` makes one from the body. If the email is missing, the client gets a 422 that says so, and the rest of the handler doesn't run.
+- A `struct` is a value with named fields. `let input: Credentials = request.read_json();` makes one from the body. If the email is missing, the client gets a 422 that says so, and the rest of the handler doesn't run.
 - `routes` needs the database, so it is a parameter. `fn(request: Request) -> Response => ...` is a small function that passes it on to the handler.
 - The `?` in the SQL are filled in by `bind_string`, counted from 1. Never put what a client sent into the text of the SQL.
 - `step` runs the query and says whether there is a row. The columns are counted from 0. `finalize` ends the query.
@@ -252,7 +252,7 @@ function index(database: i64, request: Request) -> Response {
 }
 
 function create(database: i64, request: Request) -> Response {
-    let input = request.read_json<NewTodo>();
+    let input: NewTodo = request.read_json();
     if (input.title == "") return fail(422, "a todo needs a title");
 
     let query = prepare(database, "insert into todos (account_id, title) values (?, ?) returning id, title, done");
@@ -359,13 +359,13 @@ function missing() -> Response {
 
 function show(database: i64, request: Request) -> Response {
     return match find_todo(database, request) {
-        Some(todo) => json<Todo>(todo)
+        Some(todo) => json(todo)
         None => missing()
     };
 }
 
 function change(database: i64, request: Request) -> Response {
-    let input = request.read_json<Change>();
+    let input: Change = request.read_json();
 
     return match find_todo(database, request) {
         Some(todo) => save(database, todo, input)
@@ -407,7 +407,7 @@ function remove(database: i64, request: Request) -> Response {
 }
 ```
 
-A field with the type `Option` may be missing in the JSON, so a client can send only what changes. In a `match`, `json` can't work out by itself what it gets, so `json<Todo>` says it.
+A field with the type `Option` may be missing in the JSON, so a client can send only what changes.
 
 Start the server again and try it:
 
