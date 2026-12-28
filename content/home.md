@@ -23,10 +23,3 @@ function main() -> i32 {
     return 0;
 }
 ```
-
-In a second terminal
-
-```sh
-$ curl http://127.0.0.1:8080/hello/Ama
-{"message":"Hello, Ama!"}
-```

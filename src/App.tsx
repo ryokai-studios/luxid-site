@@ -1,20 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
-import { ArrowRight, BookOpen, FileCode, Layers, Radio, Download } from 'lucide-react'
+import { ArrowRight, BookOpen, FileCode, SquareTerminal, Layers, Radio, Download } from 'lucide-react'
 import Header from './components/Header'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { groups, pages, renderGuide } from './guides'
 import homeExample from '../content/home.md?raw'
+import homeTerminal from '../content/home-terminal.md?raw'
 
 const repo = 'https://github.com/ryokai-studios/luxid'
 
 function Home() {
   return <main className="landing"><section className="hero">
-    <div><p className="eyebrow">Luxid / Xenith web framework</p>
+    <div className="hero-side"><div><p className="eyebrow">Luxid / Xenith web framework</p>
       <h1>Build your API<br/>in <em>Xenith.</em></h1>
       <p className="lede">Take a request, return a response. The compiler checks your code before it runs, and Luxid brings routes, sessions, uploads, and WebSockets.</p>
       <Link className="cta" to="/docs/installation">Install Luxid <ArrowRight size={17}/></Link>
-      <Link className="secondary" to="/docs/project-todo">Build a Todo API →</Link>
+      <Link className="secondary" to="/docs/project-todo">Build a Todo API →</Link></div>
+      <figure className="terminal"><figcaption><SquareTerminal size={16}/> Terminal</figcaption>
+        <div dangerouslySetInnerHTML={{ __html: renderGuide(homeTerminal).html }}/></figure>
     </div>
     <figure className="terminal"><figcaption><FileCode size={16}/> src/main.xen</figcaption>
       <div dangerouslySetInnerHTML={{ __html: renderGuide(homeExample).html }}/></figure>
